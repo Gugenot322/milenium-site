@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+<title>Milenium</title>
+<defs>
+ <linearGradient id="base" x2="0.88" y2="1">
+  <stop stop-color="#1b3646"/><stop offset=".62" stop-color="#0b182c"/><stop offset="1" stop-color="#10112b"/>
+ </linearGradient>
+ <linearGradient id="neon" x1="0" y1=".15" x2="1" y2=".75">
+  <stop stop-color="#b3ff93"/><stop offset=".48" stop-color="#71ffca"/><stop offset="1" stop-color="#42d9ff"/>
+ </linearGradient>
+</defs>
+<rect x="1" y="1" width="126" height="126" rx="30" fill="url(#base)" stroke="#335363" stroke-width="2"/>
+<path fill="url(#neon)" d="M12 97 28 31H49L66 59 91 31H115L99 97H78L87 60 62 86 43 58 34 97Z"/>
+<path fill="#38bde2" d="M87 60 107 41 78 97Z" opacity=".52"/>
+<path fill="#b3ff93" d="m49 97 10-10 7 10-10 10Z"/>
+</svg>
