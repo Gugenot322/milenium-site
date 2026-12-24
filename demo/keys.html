@@ -1,0 +1,204 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: file: 'self'">
+<style>body{margin:0}*{scrollbar-width:thin;scrollbar-color:#58657d transparent}</style>
+<body><div hidden class="ut-tab-bar-view game-navigation"><nav class="ut-tab-bar"></nav></div><script>
+
+let data={mileniumUI:{platform:'pc'}},change=()=>{};
+const chrome={storage:{local:{get:async()=>structuredClone(data),set:async o=>{
+ Object.assign(data,o);if(o.mileniumUI)change({mileniumUI:{newValue:o.mileniumUI}},'local')
+}},onChanged:{addListener:fn=>change=fn}}};
+const milAccount={bind(){}};const milPrefs=(()=>{
+  const colors={'Мята':'#83ffca','Небо':'#70d6ff','Сирень':'#c4a4ff','Роза':'#ff9ecb','Персик':'#ffb780','Лайм':'#d0fa71'};
+  const defaults={fastPacks:false,concepts:false,platform:'',color:'Мята',solve:'KeyT',confirm:'KeyS'};
+  const valid=code=>/^(Key[A-Z]|Digit[0-9])$/.test(code);
+  const listeners=new Set();
+  let current;
+  function apply(value){
+    const prefs={...defaults,...value};
+    if(!['pc','console'].includes(prefs.platform))prefs.platform='';
+    if(!Object.hasOwn(colors,prefs.color))prefs.color=defaults.color;
+    for(const key of ['solve','confirm'])if(prefs[key]!==''&&!valid(prefs[key]))prefs[key]='';
+    if(prefs.solve===prefs.confirm)prefs.confirm='';
+    current=prefs;
+    for(const fn of listeners)fn(prefs,colors[prefs.color]);
+  }
+  chrome.storage.onChanged.addListener((changes,area)=>{
+    if(area==='local'&&changes.mileniumUI)apply(changes.mileniumUI.newValue);
+  });
+  async function load(){
+    let result;
+    try{result=await chrome.storage.local.get('mileniumUI')}
+    catch(error){
+      if(/extension context invalidated/i.test(error?.message))return;
+      console.warn('Milenium: настройки не загрузились',error.message);
+      return;
+    }
+    if(!current)apply(result.mileniumUI);
+  }
+  load();
+  return {colors,defaults,valid,get value(){return current},
+    watch(fn){listeners.add(fn);if(current)fn(current,colors[current.color])},
+    async save(changes){return chrome.storage.local.set({mileniumUI:{...current,...changes}})}};
+})();
+if(location.protocol==='chrome-extension:'){
+  milPrefs.watch((prefs,color)=>document.documentElement.style.setProperty('--mint',color));
+}
+
+</script><script>
+const milMenu=(()=>{
+  const tab=document.createElement('div'),panel=document.createElement('div');
+  tab.style.cssText='display:block;flex:0 0 auto;min-width:0';
+  const icon=`<svg viewBox="0 0 128 128" aria-hidden="true">
+    <defs><linearGradient id="logoGradient" x2="1" y2=".6"><stop stop-color="#f6ffdf"/><stop offset=".45" stop-color="var(--m)"/><stop offset="1" stop-color="#54dfff"/></linearGradient></defs>
+    <rect x="1" y="1" width="126" height="126" rx="30" fill="#0b182c" stroke="var(--m)" stroke-opacity=".4" stroke-width="2"/>
+    <path fill="url(#logoGradient)" d="M12 97 28 31H49L66 59 91 31H115L99 97H78L87 60 62 86 43 58 34 97Z M49 97l10-10 7 10-10 10Z"/>
+  </svg>`;
+  const rail=tab.attachShadow({mode:'open'}),root=panel.attachShadow({mode:'open'});
+  rail.innerHTML=`<style>
+    button{display:grid;place-items:center;gap:3px;color:var(--m);font:650 13px/1.2 system-ui;background:none;border:0;padding:7px 0;width:100%;cursor:pointer;border-radius:12px}
+    svg{width:29px;height:29px}button:hover,button:focus-visible{background:color-mix(in srgb,var(--m) 11%,transparent)}
+    @media(max-width:680px){button{font-size:10px;height:60px}}
+  dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:none;max-height:none;box-shadow:none;border:0;border-radius:0}
+    #access,#done,#close,#refresh,#export,#news{display:none} @media(max-width:410px){dialog[open]{padding:12px} .palette{gap:4px} .palette button{width:26px;height:26px}}@media(prefers-reduced-motion:no-preference){
+ @keyframes revealMil{from{opacity:0;translate:0 7px}}
+ @keyframes priceMil{from{opacity:.3;scale:.85}}
+ .set,.card,.palette button,.row,#rows>*,.grid>*,#team li,dialog[open] dl>div{animation:revealMil .32s ease-out backwards}
+ :is(.set,.card,.palette button,.row,#rows>*,.grid>*,dl>div):nth-child(2n){animation-delay:55ms}
+ :is(.set,.card,.palette button,.row,#rows>*,.grid>*,dl>div):nth-child(3n){animation-delay:105ms}
+ button{transition:background-color .2s,box-shadow .2s,translate .2s}
+ button:hover{translate:0 -2px}
+ button:active{translate:0 1px}
+ .mil-card-tag{animation:priceMil .28s ease-out}
+}
+</style><button aria-haspopup="dialog">${icon}Milenium</button>`;
+  root.innerHTML=`<style>
+    *{box-sizing:border-box}
+    dialog{width:min(416px,94vw);max-height:92dvh;overflow:auto;border:1px solid #ffffff24;background:radial-gradient(ellipse at 85% -25%,color-mix(in srgb,var(--m) 23%,transparent),transparent 49%),#101724;color:#f5f8ff;padding:22px;border-radius:23px;font:14px/1.4 system-ui;box-shadow:0 30px 110px #0009;color-scheme:dark}
+    dialog::backdrop{background:#030813a8;backdrop-filter:blur(6px)}
+    header,footer,.row,.palette{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    header svg{width:50px;height:50px}header b{font:italic 900 26px/1 system-ui;letter-spacing:-1px}
+    header div{flex:1}small{display:block;color:#aab8cf;font-size:12px;margin-top:3px}
+    button{background:transparent;cursor:pointer;color:inherit;font:inherit;border:0;padding:0}
+    button:focus-visible{outline:2px solid white;outline-offset:3px}
+    #close{width:34px;height:34px;font-size:24px;border-radius:50%;background:#ffffff0d}
+    .switch{appearance:none;flex:none;width:44px;height:24px;padding:3px;border-radius:20px;background:#414e62;cursor:pointer}
+    .switch:before{display:block;content:'';width:18px;height:18px;background:white;border-radius:50%;transition:transform .18s}
+    .switch:checked{background:var(--m)}.switch:checked:before{background:#091725;transform:translateX(20px)}
+    .platform{display:flex;gap:4px;border-radius:12px;padding:4px;background:#090f1b}
+    .platform button{flex:1;padding:8px 0;font-weight:700;border-radius:9px;color:#b5c5dd}
+    .platform [aria-pressed=true]{background:var(--m);color:#091628}
+    h2{font-size:14px;margin:24px 0 12px}#tint{float:right;color:var(--m);font-weight:550}
+    .palette{padding:10px 12px;background:#ffffff08;border:1px solid #ffffff13;border-radius:15px}
+    .palette button{background:var(--swatch);width:32px;height:32px;border-radius:50%;color:#0e1926;font-weight:900;font-size:18px}
+    .palette [aria-pressed=true]:after{content:"✓"}
+    .row{padding:12px 0;border-top:1px solid #ffffff14;font-weight:600}
+    .row button{min-width:53px;padding:7px 10px;color:var(--m);background:#ffffff0a;border-radius:10px;border:1px solid #ffffff24;box-shadow:0 3px #070d18;font-weight:750}
+    .row button:hover,.row button.active{border-color:var(--m)}
+    output{color:#b4c3d9;display:block;font-size:12px;min-height:36px;margin-top:8px}
+    footer{margin-top:12px}#reset{color:#bfccdc;font-size:13px}#done{background:var(--m);color:#0e1926;font-weight:800;border-radius:12px;padding:10px 25px}
+    @media(prefers-reduced-motion:no-preference){dialog[open]{animation:enter .2s ease-out}button:hover{filter:brightness(1.12)}@keyframes enter{from{opacity:0;transform:translateY(8px)}}}
+  dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:none;max-height:none;box-shadow:none;border:0;border-radius:0}
+    #access,#done,#close,#refresh,#export,#news{display:none} @media(max-width:410px){dialog[open]{padding:12px} .palette{gap:4px} .palette button{width:26px;height:26px}}@media(prefers-reduced-motion:no-preference){
+ @keyframes revealMil{from{opacity:0;translate:0 7px}}
+ @keyframes priceMil{from{opacity:.3;scale:.85}}
+ .set,.card,.palette button,.row,#rows>*,.grid>*,#team li,dialog[open] dl>div{animation:revealMil .32s ease-out backwards}
+ :is(.set,.card,.palette button,.row,#rows>*,.grid>*,dl>div):nth-child(2n){animation-delay:55ms}
+ :is(.set,.card,.palette button,.row,#rows>*,.grid>*,dl>div):nth-child(3n){animation-delay:105ms}
+ button{transition:background-color .2s,box-shadow .2s,translate .2s}
+ button:hover{translate:0 -2px}
+ button:active{translate:0 1px}
+ .mil-card-tag{animation:priceMil .28s ease-out}
+}
+</style><dialog aria-label="Настройки Milenium">
+    <header>${icon}<div><b>Milenium</b><small>Настройки</small></div><button id="close" aria-label="Закрыть">×</button></header>
+    <button id="access" style="width:100%;margin-top:16px;background:#ffffff0b;border-radius:12px;padding:12px;color:var(--m);font-weight:700">Milenium Premium</button>
+    <label class="row"><span>Быстрые паки<small>Пропускать анимацию, если все игроки ниже 86</small></span><input class="switch" type="checkbox" role="switch" id="fastPacks"></label>
+    <label class="row"><span>Концепты в СБЧ<small>Если не хватает игроков. Покупка вручную</small></span><input class="switch" type="checkbox" role="switch" id="concepts"></label>
+    <h2>Платформа · FUT.GG</h2>
+    <div class="platform"><button data-market="pc">ПК</button><button data-market="console">Консоль</button></div>
+    <h2><span id="tint"></span>Цвет меню</h2><div class="palette"></div>
+    <h2>Горячие клавиши</h2>
+    <div class="row"><div>Собрать состав<small>Solve на поле СБЧ</small></div><button id="solve" aria-label="Изменить клавишу сборки"></button></div>
+    <div class="row"><div>Подтвердить отправку<small>Только в окне подтверждения EA</small></div><button id="confirm" aria-label="Изменить клавишу отправки"></button></div>
+    <output aria-live="polite"></output>
+    <button id="news" class="row" style="width:100%;color:var(--m)">Что нового и последние СБЧ ↗</button>
+    <footer><button id="reset">Сбросить настройки</button><button id="done">Готово</button></footer>
+  </dialog>`;
+  const $=s=>root.querySelector(s),dialog=$('dialog'),hint=$('output'),keys=['solve','confirm'];
+  milAccount.bind($('#access'));
+  let editing,nav;
+  const display=code=>code?code.slice(-1):'Выкл.';
+  function render(){
+    const prefs=milPrefs.value;
+    if(!prefs)return;
+    for(const id of ['fastPacks','concepts'])$('#'+id).checked=prefs[id]===true;
+    for(const key of keys){
+      const b=$('#'+key);
+      b.classList.toggle('active',key===editing);
+      b.textContent=key===editing?'…':display(prefs[key]);
+    }
+    hint.textContent=editing?'Нажми букву или цифру. Backspace отключает клавишу, Esc отменяет выбор.':'Нажми на клавишу, чтобы изменить её. Настройки действуют в примере.';
+    for(const b of root.querySelectorAll('[data-market]'))b.setAttribute('aria-pressed',String(b.dataset.market===prefs.platform));
+    $('#tint').textContent=prefs.color;
+    for(const b of root.querySelectorAll('.palette button'))b.setAttribute('aria-pressed',String(b.title===prefs.color));
+  }
+  function save(changes){
+    editing=null;
+    render();
+    milPrefs.save(changes).catch(()=>hint.textContent='Не удалось сохранить. Обнови страницу.');
+  }
+  for(const b of root.querySelectorAll('[data-market]'))b.onclick=()=>save({platform:b.dataset.market});
+  for(const [name,color] of Object.entries(milPrefs.colors)){
+    const b=document.createElement('button');
+    b.title=name;b.setAttribute('aria-label',name);b.style.setProperty('--swatch',color);
+    b.onclick=()=>save({color:name});
+    $('.palette').append(b);
+  }
+  for(const key of keys)$('#'+key).onclick=()=>{editing=key;render()};
+  for(const id of ['fastPacks','concepts'])$('#'+id).onchange=e=>save({[id]:e.target.checked});
+  $('#news').onclick=()=>{dialog.close();document.dispatchEvent(new Event('mil-show-news'))};
+  $('#reset').onclick=()=>save(milPrefs.defaults);
+  $('#close').onclick=$('#done').onclick=()=>dialog.close();
+  dialog.onclose=()=>{editing=null;render()};
+  rail.querySelector('button').onclick=()=>{render();dialog.open=true};
+  window.addEventListener('keydown',e=>{
+    if(!dialog.open||milAccount.visible)return;
+    e.stopImmediatePropagation();
+    if(!editing)return;
+    if(e.code==='Tab'){editing=null;render();return}
+    e.preventDefault();
+    if(e.repeat||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+    if(e.code==='Escape'){editing=null;render();return}
+    const code=['Delete','Backspace'].includes(e.code)?'':e.code;
+    if(code&&!milPrefs.valid(code))return;
+    if(code&&keys.some(k=>k!==editing&&milPrefs.value[k]===code)){
+      hint.textContent='Эта клавиша уже занята. Выбери другую.';return;
+    }
+    save({[editing]:code});
+  },true);
+  function paint(prefs,color){
+    for(const el of [tab,panel])el.style.setProperty('--m',color);
+    if(nav)nav.style.backgroundColor='color-mix(in srgb, '+color+' 8%, #0c1220)';
+    render();
+  }
+  milPrefs.watch(paint);
+  milPrefs.watch(p=>document.documentElement.toggleAttribute('data-mil-fast',p.fastPacks===true));
+  function mount(){
+    const next=document.querySelector('.ut-tab-bar-view.game-navigation nav.ut-tab-bar');
+    if(!next||!milPrefs.value||tab.parentNode===next)return;
+    nav=next;
+    nav.style.overflowY='auto';
+    nav.style.scrollbarWidth='thin';
+    nav.append(tab);
+    if(!panel.isConnected)document.body.append(panel);
+    paint(milPrefs.value,milPrefs.colors[milPrefs.value.color]);
+  }
+  // Another extension can also try to own the last navigation slot.
+  let frame=0;
+  new MutationObserver(()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;mount()})}).observe(document.body,{childList:true,subtree:true});
+  milPrefs.watch(mount);milPrefs.watch(()=>{if(!dialog.open)rail.querySelector("button").click()});
+  return {open(){if(!panel.isConnected)document.body.append(panel);render();dialog.open=true}};
+})();
+
+</script></body></html>

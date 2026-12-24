@@ -1,0 +1,378 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: file: 'self'">
+<style>body{margin:0}*{scrollbar-width:thin;scrollbar-color:#58657d transparent}</style>
+<body><script>
+
+let data={mileniumUI:{platform:'pc'}},change=()=>{};
+const chrome={storage:{local:{get:async()=>structuredClone(data),set:async o=>{
+ Object.assign(data,o);if(o.mileniumUI)change({mileniumUI:{newValue:o.mileniumUI}},'local')
+}},onChanged:{addListener:fn=>change=fn}}};
+const examples=[['Vitinha',42000,51000,90],['Raphinha',21500,21000,89],['Koundé',7200,8000,87],['Haaland',70000,85000,91]];
+let serial=0;
+for(let d=0;d<25;d++){
+ const date=new Date();
+ date.setDate(date.getDate()-d);
+ for(const kind of ['sale','buy']){
+   const count=kind==='sale'?[4,3,7,5,6,7,8][d%7]:[3,4,5,2,4,8,3][d%7];
+   for(let i=0;i<count;i++){
+     const n=(serial+d)%4;
+     const [name,cost,price,rating]=examples[n];
+     const row={name,kind,cost,price:kind==='sale'?price:cost,rating,definition:String(n+1),time:+date-i};
+     data['milSale27:1:'+kind+(++serial)]=row;
+   }
+ }
+}
+document.addEventListener('mil-profit-request',()=>document.dispatchEvent(new CustomEvent('mil-profit-account',{detail:'1'})));
+
+</script><script>
+(()=>{
+  'use strict';
+  const ranges=['Сегодня','Вчера','7 дней','30 дней','Всё время'];
+  const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=100000000;
+  const valid=id=>typeof id==='string'&&/^[1-9]\d{0,21}$/.test(id);
+  const prefix=account=>'milSale27:'+account+':';
+  function entries({account,rows},now){
+    const data={};
+    if(!valid(account)||!Array.isArray(rows))return data;
+    for(const row of rows.slice(0,300)){
+      if(!row||typeof row.key!=='string'||!/^([itb])[1-9]\d{0,21}$/.test(row.key)||!positive(row.price)||typeof row.name!=='string')continue;
+      const kind=row.key.startsWith('b')?'buy':'sale';
+      const definition=valid(row.definition)?row.definition:null;
+      const rating=positive(row.rating)&&row.rating<=99?row.rating:null;
+      data[prefix(account)+row.key]={kind,definition,rating,name:row.name.slice(0,75),price:row.price,cost:positive(row.cost)?row.cost:null,time:now};
+    }
+    return data;
+  }
+  function summarize(history,range,now){
+    const day=new Date(now);
+    day.setHours(0,0,0,0);
+    const end=range===1?+day:now+1;
+    day.setDate(day.getDate()-[0,1,6,29,0][range]);
+    const start=range===4?0:+day;
+    const rows=history.filter(r=>r.time>=start&&r.time<end).sort((a,b)=>b.time-a.time);
+    let gross=0,fee=0,cost=0,profit=0,known=0;
+    for(const row of rows){
+      if(row.kind==='buy')continue;
+      const tax=Math.round(row.price/20);
+      gross+=row.price;
+      fee+=tax;
+      row.net=row.price-tax;
+      row.delta=row.cost==null?null:row.net-row.cost;
+      if(row.delta!=null){profit+=row.delta;cost+=row.cost;known++}
+    }
+    return {rows,gross,fee,cost,profit,known};
+  }
+  function aggregate(rows,range,now){
+    const cards=new Map();
+    const day=new Date(now);day.setHours(0,0,0,0);
+    const midnight=+day;
+    const days=[1,1,7,30,0][range];
+    day.setDate(day.getDate()-(range===1?1:days-1));
+    if(range===4){
+      day.setTime(rows.at(-1)?.time??now);
+      day.setHours(0,0,0,0);
+    }
+    const start=+day;
+    const calendar=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+    const span=days||1+calendar(new Date(midnight))-calendar(day);
+    const hours=span===1;
+    const step=Math.ceil(span/30);
+    const points=Array.from({length:hours?12:Math.ceil(span/step)},(_,i)=>{
+      const date=new Date(start);date.setDate(date.getDate()+i*step);
+      const short=d=>d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'});
+      const label=hours?String(i*2).padStart(2,'0')+':00':short(date);
+      const last=new Date(date);last.setDate(last.getDate()+Math.min(step,span-i*step)-1);
+      const full=d=>d.toLocaleDateString('ru-RU');
+      return {label,title:hours?label+' – '+String(i*2+1).padStart(2,'0')+':59':
+        full(date)+(last>date?' – '+full(last):''),profit:0,sold:0,bought:0,gross:0,spent:0,fee:0,known:0};
+    });
+    let spent=0,bought=0;
+    for(const row of rows){
+      const when=new Date(row.time);
+      const index=hours?Math.floor(when.getHours()/2):Math.floor((calendar(when)-calendar(day))/step);
+      const point=points[index];
+      const id=row.definition||JSON.stringify([row.name,row.rating]);
+      if(!cards.has(id))cards.set(id,{name:row.name,rating:row.rating,bought:0,sold:0,profit:0,known:0});
+      const card=cards.get(id);
+      if(row.kind==='buy'){
+        bought++;spent+=row.price;point.bought++;point.spent+=row.price;card.bought++;
+      }else{
+        point.sold++;point.gross+=row.price;point.fee+=row.price-row.net;card.sold++;
+        if(row.delta!=null){card.profit+=row.delta;point.profit+=row.delta;point.known++;card.known++}
+      }
+    }
+    return {points,bought,spent,cards:[...cards.values()].sort((a,b)=>b.bought+b.sold-a.bought-a.sold)};
+  }
+  if(typeof document==='undefined')return;
+  const store=chrome.storage.local;
+  let queue=Promise.resolve(),failure='',account='',history=[],range=2,page=0;
+  let dialog,ui,launchId=0,section=0,metric='volume';
+  const number=n=>n.toLocaleString('ru-RU');
+  const signed=n=>(n>0?'+':'')+number(n);
+  const tone=n=>n>0?'plus':n<0?'minus':'';
+  const date=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+  function failed(){
+    failure='Не удалось сохранить историю. Обнови вкладку и проверь свободное место в Chrome.';
+    if(dialog?.open)ui('#error').textContent=failure;
+  }
+  const recorded=new Set();
+  document.addEventListener('mil-sales',event=>{
+    let batch;
+    try{batch=entries(JSON.parse(event.detail),Date.now())}catch{return}
+    const keys=Object.keys(batch).filter(key=>!recorded.has(key));
+    for(const key of Object.keys(batch))if(recorded.has(key))delete batch[key];
+    if(!keys.length)return;
+    for(const key of keys)recorded.add(key);
+    if(recorded.size>5000)recorded.clear();
+    queue=queue.then(async()=>{
+      const saved=await store.get(keys);
+      for(const k of keys)if(saved[k])delete batch[k];
+      if(Object.keys(batch).length)await store.set(batch);
+    }).catch(()=>{for(const key of keys)recorded.delete(key);failed()});
+  });
+  function build(){
+    const host=document.createElement('div');
+    document.body.append(host);
+    const root=host.attachShadow({mode:'open'});
+    root.innerHTML=`
+    <style>
+    *{box-sizing:border-box;font:inherit}dialog{color-scheme:dark;background:#101b28;color:#f1f7fc;padding:0;
+    border:1px solid #354558;border-radius:20px;width:min(820px,95vw);max-height:90dvh;overflow:auto;
+    box-shadow:0 24px 80px #0009;font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+    dialog::backdrop{background:#030912bb;backdrop-filter:blur(4px)}
+    main{padding:22px}header,nav,.line,.row,.edit{display:flex;align-items:center;gap:8px}
+    header,.line{justify-content:space-between}h2{font-size:23px;font-weight:750;margin:0}
+    button,input{color:inherit;background:#203044;border:1px solid transparent;border-radius:9px;padding:8px 12px;cursor:pointer;font-weight:650}
+    button:hover{border-color:#83ffca}button:focus-visible,input:focus-visible{outline:2px solid #83ffca}
+    button[aria-pressed=true],.save{background:#83ffca;color:#09231e}
+    nav{margin:18px 0;flex-wrap:wrap;gap:5px}nav button{flex:auto;font-size:13px}
+    .hero{border-radius:14px;background:linear-gradient(115deg,#203548,#162838);padding:16px}
+    #amount{display:block;font-size:32px;font-weight:800;letter-spacing:-.7px}
+    .plus{color:#83ffca}.minus,#error{color:#ff979e}small,p{font-size:12px;color:#afc2d5}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0;gap:6px}
+    .grid div{background:#192839;padding:10px;border-radius:10px}
+    b{font-weight:700;display:block}h3{font-weight:700;font-size:16px;margin:12px 0}
+    .row{border-top:1px solid #ffffff1a;padding:11px 0;display:grid;grid-template-columns:1.55fr 1fr 1fr 1fr}
+    .row>*:not(:first-child){text-align:right}.row>*{min-width:0;overflow-wrap:anywhere}
+    .row button{padding:3px 6px;color:#adf9e1;background:#233b46}
+    .edit{padding:8px 0;flex-wrap:wrap}.edit input{cursor:text;width:135px}
+    p{margin:12px 0 0}p:empty{display:none}#pages{margin-top:8px}
+    @media(max-width:520px){main{padding:13px}nav button{padding:7px 8px}.grid div{padding:7px}
+    .grid small,.row small{font-size:11px}.row{grid-template-columns:1.15fr 1fr 1fr 1fr;gap:4px;font-size:12px}
+    .grid b{font-size:12px;overflow-wrap:anywhere}#amount{font-size:26px}}
+    .hero{display:grid;grid-template-columns:2fr 1fr 1fr;align-items:center;background:radial-gradient(ellipse at top left,#1c4649,transparent 76%),#142637}
+    .hero>div{min-width:0;overflow-wrap:anywhere}.hero>div+div{padding-left:15px;border-left:1px solid #ffffff20}
+    .hero b{font-size:27px}.sky{color:#81caff}.grid{grid-template-columns:repeat(4,1fr)}
+    #modes,#tabs,#legend{display:flex;gap:7px;flex-wrap:wrap}
+    #tabs{margin:18px 0 10px}#tabs button{flex:1}
+    #modes button,#tabs button{font-size:13px;padding:7px 10px}
+    #modes button[aria-pressed=true]{background:#244c49;color:#98ffda}
+    #graph{padding:14px;background:#142230;border:1px solid #ffffff10;border-radius:14px}
+    #readout{display:block;margin:10px 0;color:#dcebf9;font-size:13px}
+    #legend{font-size:12px;gap:15px}#legend span:before{content:'●';margin-right:5px}
+    #chart{display:flex;height:130px;margin:12px 10px 30px 0}
+    #axis{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;width:62px;color:#a9bfd5}
+    #plot{position:relative;display:flex;flex:1;background:repeating-linear-gradient(to bottom,#ffffff13 0 1px,transparent 1px 25%)}
+    #plot:after{content:'';position:absolute;inset:var(--zero) 0 auto;height:1px;background:#aeccde66;pointer-events:none}
+    .column{display:flex;position:relative;flex:1;align-items:flex-end;justify-content:center;gap:2%;height:100%;border:0;background:none;min-width:0;padding:0}
+    .column:hover,.column:focus{background:#ffffff0b}
+    .column span{position:relative;width:35%;max-width:34px;border-radius:4px 4px 0 0}
+    .column span:only-of-type{width:63%}
+    .column small{position:absolute;top:104%;font-size:10px;font-weight:500;white-space:nowrap}
+    .green{background:linear-gradient(#98ffcf,#34b792)}.negative{background:#ff899b;border-radius:0 0 4px 4px!important}.blue{background:#74bafa}
+    .rating{float:left;background:#364251;color:#ffda8b;font-size:12px;font-weight:700;padding:3px 5px;border-radius:5px;margin:0 7px 0 0}
+    .purchase{grid-template-columns:1.5fr 1.3fr 1fr}
+    @media(max-width:550px){.hero{grid-template-columns:1fr 1fr;gap:9px}.hero>div:first-child{grid-column:1/-1}
+    .hero>div+div{padding-left:0;border:none}.hero b{font-size:22px}.grid{grid-template-columns:1fr 1fr}
+    #modes button,#tabs button{padding:6px;font-size:11px}#graph{padding:9px}#axis{width:46px;font-size:9px}#chart{height:110px}.rating{float:none;display:inline-block}}
+    dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:none;max-height:none;box-shadow:none;border:0;border-radius:0}
+    #access,#done,#close,#refresh,#export,#news{display:none} @media(max-width:410px){dialog[open]{padding:12px} .palette{gap:4px} .palette button{width:26px;height:26px}}
+    dialog[open]{padding:0}main{padding:15px}nav{margin:10px 0}
+    .hero{padding:11px}.grid{margin:9px 0}.grid div{padding:7px}
+    #chart{height:104px}#graph{padding:10px}
+    @media(max-width:550px),(max-height:540px){
+      main{display:flex;flex-direction:column}#graph{margin-top:10px;order:1}
+      .grid{order:2}#tabs,#rows,#pages,main>p{order:3}#chart{height:88px}#tabs{margin-top:4px}
+    }
+    @media(max-width:550px){.hero{grid-template-columns:1fr 1fr}.hero>div:first-child{grid-column:1/-1}
+    main{padding:11px}nav button{padding:6px 8px}#amount{font-size:23px}
+    .hero>div+div{display:flex;align-items:center;gap:6px}.hero b{font-size:18px}}
+    @media(prefers-reduced-motion:no-preference){
+    @keyframes grow{from{transform:scaleY(0)}}
+    .column span{animation:grow .48s cubic-bezier(.15,.7,.25,1) both;transform-origin:center bottom}
+    .column span.negative{transform-origin:center top}}
+    @media(prefers-reduced-motion:no-preference){
+ @keyframes revealMil{from{opacity:0;translate:0 7px}}
+ @keyframes priceMil{from{opacity:.3;scale:.85}}
+ .set,.card,.palette button,.row,#rows>*,.grid>*,#team li,dialog[open] dl>div{animation:revealMil .32s ease-out backwards}
+ :is(.set,.card,.palette button,.row,#rows>*,.grid>*,dl>div):nth-child(2n){animation-delay:55ms}
+ :is(.set,.card,.palette button,.row,#rows>*,.grid>*,dl>div):nth-child(3n){animation-delay:105ms}
+ button{transition:background-color .2s,box-shadow .2s,translate .2s}
+ button:hover{translate:0 -2px}
+ button:active{translate:0 1px}
+ .mil-card-tag{animation:priceMil .28s ease-out}
+}
+</style>
+    <dialog aria-labelledby="profitTitle"><main>
+    <header><h2 id="profitTitle">Профит</h2><button id="close" aria-label="Закрыть">✕</button></header>
+    <nav aria-label="Период"></nav><div class="hero"><div><span id="state"></span><strong id="amount"></strong><small id="count"></small></div>
+    <div><small>Продано карт</small><b class="plus" id="sold"></b></div><div><small>Куплено карт</small><b class="sky" id="bought"></b></div></div>
+    <div class="grid"><div><small>Выручка</small><b id="gross"></b></div><div><small>Комиссия 5%</small><b id="fee"></b></div><div><small>Себестоимость продаж</small><b id="cost"></b></div><div><small>Потрачено на покупки</small><b id="spent"></b></div></div>
+    <section id="graph"><div id="modes"></div><output id="readout"></output>
+    <div id="chart"><div id="axis"></div><div id="plot"></div></div><div id="legend"></div></section>
+    <div id="tabs"></div><div id="rows"></div><div class="line" id="pages"></div>
+    <p id="error" role="status"></p><p>Прибыль = продажа − комиссия − покупка. Нажми на цену покупки, чтобы исправить её. Для бесплатной карты укажи 0. Стоимость паков автоматически не учитывается.</p>
+    <p>Открывай списки продаж и целей до очистки. Учитываются только замеченные сделки с момента первого обнаружения. Звёздочка означает частичный итог. В демо изменения сбрасываются при выходе из примера.</p>
+    </main></dialog>`;
+    ui=q=>root.querySelector(q);
+    dialog=ui('dialog');
+    ui('#close').onclick=()=>dialog.close();
+    dialog.onclose=()=>{launchId++;history=[];account=''};
+    dialog.addEventListener('keydown',e=>e.stopPropagation());
+    for(const [i,name] of ranges.entries())button(ui('nav'),name,()=>{range=i;page=0;render()});
+  }
+  function add(parent,tag,text,cls=''){
+    const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el;
+  }
+  function button(parent,text,fn,cls=''){
+    const b=add(parent,'button',text,cls);b.type='button';b.onclick=fn;return b;
+  }
+  function edit(row,line){
+    ui('.edit')?.remove();
+    const form=document.createElement('form');form.className='edit';line.after(form);
+    add(form,'label','Цена покупки').htmlFor='milCost';
+    const input=add(form,'input','');
+    Object.assign(input,{id:'milCost',type:'number',min:'0',max:'100000000',step:'1',required:true,value:row.cost??''});
+    add(form,'button','Сохранить','save').type='submit';
+    button(form,'Отмена',()=>form.remove());
+    input.focus();
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const cost=input.valueAsNumber;
+      if((!positive(cost)&&cost!==0)||!row.id.startsWith(prefix(account)))return;
+      try{
+        const {id,delta,net,...sale}=row;
+        await store.set({[id]:{...sale,cost}});
+        row.cost=cost;render();
+      }catch{failed()}
+    };
+  }
+  function chart(points){
+    const metrics=[['profit','Профит'],['volume','Количество'],['money','Оборот'],['fee','Комиссия']];
+    const modes=ui('#modes');modes.replaceChildren();
+    for(const [key,name] of metrics){
+      const b=button(modes,name,()=>{metric=key;chart(points)});
+      b.setAttribute('aria-pressed',String(metric===key));
+    }
+    const volume=metric==='volume',money=metric==='money';
+    const keys=volume?['sold','bought']:money?['gross','spent']:[metric];
+    const labels={sold:'Продано',bought:'Куплено',gross:'Выручка',spent:'Потрачено',profit:'Профит',fee:'Комиссия'};
+    const values=points.flatMap(p=>keys.map(k=>p[k]));
+    const high=Math.max(0,...values),low=Math.min(0,...values);
+    const span=high-low||1,base=high||low?100*high/span:100;
+    const plot=ui('#plot'),axis=ui('#axis'),legend=ui('#legend');
+    plot.replaceChildren();axis.replaceChildren();legend.replaceChildren();
+    const fmt=n=>Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1}).format(n);
+    add(axis,'span',fmt(high));add(axis,'span',fmt(low));
+    plot.style.setProperty('--zero',base+'%');
+    const readout=ui('#readout');
+    function inspect(p){
+      readout.textContent=p.title+'   ·   '+keys.map(k=>labels[k]+' '+(k==='profit'&&!p.known?'—':(k==='profit'?signed:number)(p[k]))).join('   /   ');
+    }
+    const every=Math.max(1,Math.ceil(points.length/(dialog.clientWidth<530?4:8)));
+    points.forEach((p,i)=>{
+      const b=button(plot,'',()=>inspect(p),'column');
+      b.onfocus=b.onmouseenter=()=>inspect(p);
+      b.setAttribute('aria-label',p.title+' '+keys.map(k=>labels[k]+' '+(k==='profit'&&!p.known?'—':number(p[k]))).join(', '));
+      keys.forEach((key,j)=>{
+        const value=p[key];
+        const bar=add(b,'span','',value<0?'negative':j?'blue':'green');
+        bar.style.height=100*Math.abs(value)/span+'%';
+        bar.style.bottom=(100-base+100*Math.min(value,0)/span)+'%';
+        if(value)bar.style.minHeight='2px';
+      });
+      if(i%every===0)add(b,'small',p.label);
+    });
+    const recent=points.findLast(p=>p.sold||p.bought);
+    if(recent)inspect(recent);else readout.textContent='За период нет сделок';
+    keys.forEach((key,j)=>add(legend,'span',labels[key],j?'sky':'plus'));
+    if(metric==='profit')add(legend,'span','Убыток','minus');
+  }
+  function render(){
+    const now=Date.now();
+    const {rows,gross,fee,cost,profit,known}=summarize(history,range,now);
+    const {points,bought,spent,cards}=aggregate(rows,range,now);
+    const sold=rows.length-bought;
+    [...ui('nav').children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===range)));
+    ui('#state').textContent=!known?'Прибыль после комиссии':(profit>0?'В плюсе':profit<0?'В минусе':'В ноль')+(known<sold?' · частичный итог':'');
+    ui('#amount').textContent=known?signed(profit)+' мон.':'—';
+    ui('#amount').className=tone(profit);
+    ui('#count').textContent='В расчёте '+known+' из '+sold+' продаж';
+    for(const [key,val] of Object.entries({gross,fee,cost,bought,sold,spent}))ui('#'+key).textContent=number(val);
+    chart(points);
+    const tabs=ui('#tabs');tabs.replaceChildren();
+    for(const [i,title] of ['По картам','Продажи','Покупки'].entries()){
+      const b=button(tabs,title,()=>{section=i;page=0;render()});
+      b.setAttribute('aria-pressed',String(section===i));
+    }
+    const list=section===0?cards:rows.filter(r=>(r.kind==='buy')===(section===2));
+    const body=ui('#rows');body.replaceChildren();
+    ui('#error').textContent=failure;
+    if(!account)add(body,'p','Открой трансферы после входа в клуб и повтори попытку.');
+    else if(!list.length)add(body,'p','В этом разделе за выбранный период пока нет сделок.');
+    if(section!==2&&sold>known)add(body,'p','Без цены покупки · '+(sold-known)+'. Введи её в разделе «Продажи», чтобы учесть эти сделки в прибыли.');
+    if(list.length){
+      const headings=add(body,'div','','row');
+      const titles=[['Карта','Куплено','Продано','Профит'],['Карта','Покупка','Продажа','Профит'],['Карта','Дата','Цена']][section];
+      if(section===2)headings.classList.add('purchase');
+      for(const title of titles)add(headings,'small',title);
+    }
+    for(const row of list.slice(page*10,page*10+10)){
+      const line=add(body,'div','','row'),item=add(line,'div','');
+      if(row.rating)add(item,'span',String(row.rating),'rating');
+      add(item,'b',row.name);
+      if(!section){
+        add(line,'span',number(row.bought),'sky');
+        add(line,'span',number(row.sold),'plus');
+        add(line,'b',row.known?signed(row.profit)+(row.known<row.sold?' *':''):'—',tone(row.profit));
+      }else if(section===2){
+        line.classList.add('purchase');
+        add(line,'small',date(row.time));add(line,'b',number(row.price),'sky');
+      }else{
+        add(item,'small',date(row.time));
+        const buy=button(line,row.cost==null?'Указать':number(row.cost),()=>edit(row,line));
+        buy.setAttribute('aria-label','Цена покупки · '+row.name);
+        add(line,'span',number(row.price));add(line,'b',row.delta==null?'—':signed(row.delta),tone(row.delta));
+      }
+    }
+    const pages=ui('#pages');pages.replaceChildren();
+    if(list.length>10){
+      button(pages,'Назад',()=>{page--;render()}).disabled=page===0;
+      add(pages,'small',(page+1)+' / '+Math.ceil(list.length/10));
+      button(pages,'Далее',()=>{page++;render()}).disabled=(page+1)*10>=list.length;
+    }
+  }
+  async function open(){
+    if(!dialog)build();
+    const id=++launchId;
+    let owner='';
+    const receive=e=>{if(valid(e.detail))owner=e.detail};
+    document.addEventListener('mil-profit-account',receive);
+    document.dispatchEvent(new Event('mil-profit-request'));
+    document.removeEventListener('mil-profit-account',receive);
+    await queue;
+    let saved={};
+    try{if(owner){
+      const keys=store.getKeys?(await store.getKeys()).filter(k=>k.startsWith(prefix(owner))):null;
+      saved=await store.get(keys);
+    }}catch{failed()}
+    if(id!==launchId)return;
+    account=owner;page=0;
+    history=Object.keys(saved).filter(k=>k.startsWith(prefix(owner))).map(id=>({...saved[id],id}));
+    dialog.open=true;render();dialog.scrollTop=0;
+  }
+  const mounted=new WeakMap(),outside=new Map();
+  open();
+})();
+</script></body></html>
