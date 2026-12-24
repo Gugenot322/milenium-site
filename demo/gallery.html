@@ -5,13 +5,14 @@
 <body><script>
 (()=>{
 'use strict';
-// Local estimates for regular gold cards. Each version may be used once.
-const points=[90,100,120,140,160,180,280,340,410,830,2100,4100,5500,8300,11000,14000];
+// Baseline scores for standard gold cards. A version or exclusive pick counts once.
+const points=[90,100,120,140,160,180,280,340,410,830,2100,4100,5500,8300,11000,14000,19000];
 function best(cards,limit,bonusEnabled=true){
   const pool=new Map();
   for(const card of cards){
-    const old=pool.get(card.version);
-    if(!old||(!old.first&&card.first)) pool.set(card.version,card);
+    const key=card.pickGroup?'pick:'+card.pickGroup:card.version;
+    const old=pool.get(key);
+    if(!old||card.points>old.points||card.points===old.points&&!old.first&&card.first)pool.set(key,card);
   }
   const sorted=[...pool.values()].sort((a,b)=>b.points-a.points||b.rating-a.rating);
   const own=sorted.filter(c=>c.first), other=sorted.filter(c=>!c.first);
@@ -26,11 +27,23 @@ function best(cards,limit,bonusEnabled=true){
   }
   return winner;
 }
+const index=typeof milGalleryIndex==='undefined'?{club:{},league:{},aliases:{},scores:{}}:milGalleryIndex;
+function rankSets(sets,limit,bonus,customSize,catalogues,mode){
+  for(const set of sets){
+    const data=catalogues.get(mode+':'+set.id);
+    set.limit=customSize?limit:data?.limit||set.size||limit;
+    set.scored=set.cards.filter(c=>c.points);
+    set.pick=best(set.scored,set.limit,bonus);
+    set.players=new Set(set.cards.map(c=>c.player)).size;
+  }
+  return sets.sort((a,b)=>b.pick.total-a.pick.total||b.players-a.players);
+}
 function group(cards,mode){
   const sets=new Map();
   for(const c of cards){
-    const id=mode==='club'?c.club:c.league;
-    if(!sets.has(id)) sets.set(id,{id,name:mode==='club'?c.clubName:c.leagueName,cards:[]});
+    const id=mode==='club'?(index.aliases[c.club]||c.club):c.league;
+    const [setId,size,name]=index[mode][id]||[];
+    if(!sets.has(id))sets.set(id,{id,setId,size,name:name|| (mode==='club'?c.clubName:c.leagueName),cards:[]});
     sets.get(id).cards.push(c);
   }
   return [...sets.values()];
@@ -43,26 +56,27 @@ const node=(tag,text,cls)=>{
 };
 const format=x=>x.toLocaleString('ru-RU');
 let running=false,last=0;
-const observed=new Map();
-let persona,watchTimer,lastSeenSync=false;
-const visible=el=>el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
-const elements=sel=>[...document.querySelectorAll(sel)].filter(visible);
+let persona;
+function checkAccount(){
+  try{persona=services.User.getUser()?.selectedPersona}catch{persona=null}
+  return !!persona;
+}
 const mileniumMark=`<svg xmlns="http://www.w3.org/2000/svg" id="mark" aria-hidden="true" style="stroke:none" viewBox="0 0 128 128">
 <title>Milenium</title>
 <defs>
  <linearGradient id="base" x2="0.88" y2="1">
-  <stop stop-color="#1b3646"/><stop offset=".62" stop-color="#0b182c"/><stop offset="1" stop-color="#10112b"/>
+  <stop stop-color="#61253e"/><stop offset=".62" stop-color="#1b1123"/><stop offset="1" stop-color="#1b1123"/>
  </linearGradient>
  <linearGradient id="neon" x1="0" y1=".15" x2="1" y2=".75">
-  <stop stop-color="#b3ff93"/><stop offset=".48" stop-color="#71ffca"/><stop offset="1" stop-color="#42d9ff"/>
+  <stop stop-color="#fff1c6"/><stop offset=".48" stop-color="#ffac78"/><stop offset="1" stop-color="#ff6747"/>
  </linearGradient>
 </defs>
-<rect x="1" y="1" width="126" height="126" rx="30" fill="url(#base)" stroke="#335363" stroke-width="2"/>
+<rect x="1" y="1" width="126" height="126" rx="30" fill="url(#base)" stroke="#554054" stroke-width="2"/>
 <path fill="url(#neon)" d="M12 97 28 31H49L66 59 91 31H115L99 97H78L87 60 62 86 43 58 34 97Z"/>
-<path fill="#38bde2" d="M87 60 107 41 78 97Z" opacity=".52"/>
-<path fill="#b3ff93" d="m49 97 10-10 7 10-10 10Z"/>
+<path fill="#cc493b" d="M87 60 107 41 78 97Z" opacity=".52"/>
+<path fill="#fff1c6" d="m49 97 10-10 7 10-10 10Z"/>
 </svg>`;
-function openGallery(initial=''){
+function openGallery(){
   if(document.querySelector('#local-fc-gallery'))return;
   const host=node('div');host.id='local-fc-gallery';
   document.body.append(host);
@@ -70,41 +84,41 @@ function openGallery(initial=''){
   root.innerHTML=`
 <style>
 *{box-sizing:border-box} [hidden]{display:none!important}
-dialog{--mint:#9df6c8;--line:#ffffff17;--dim:#a8b5c7;background:#10161f;color:#f7f9ff;width:min(994px,95vw);max-width:95vw;max-height:90vh;border:1px solid #ffffff21;border-radius:22px;padding:0;box-shadow:0 28px 95px #0009;font:14px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:left;color-scheme:dark;scrollbar-width:thin;overscroll-behavior:contain}
-dialog::backdrop{background:#030813ba;backdrop-filter:blur(8px)}
+dialog{--mint:#ffa579;--line:#ffffff17;--dim:#dcc9d6;background:#150e1e;color:#fff5ee;width:min(994px,95vw);max-width:95vw;max-height:90vh;border:1px solid #ffffff21;border-radius:22px;padding:0;box-shadow:0 28px 95px #0009;font:14px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:left;color-scheme:dark;scrollbar-width:thin;overscroll-behavior:contain}
+dialog::backdrop{background:#100b17ba;backdrop-filter:blur(8px)}
 main{padding:0 26px 26px}header,nav,.row,.pill,.brand,.actions,.meta,.score,.person,.toggle{display:flex;align-items:center;gap:10px}
-header{height:74px;justify-content:space-between;position:sticky;top:0;background:#10161ff5;backdrop-filter:blur(10px);z-index:3}
+header{height:74px;justify-content:space-between;position:sticky;top:0;background:#150e1ef5;backdrop-filter:blur(10px);z-index:3}
 .brand{font-size:21px;font-weight:780;letter-spacing:-.7px}.brand svg{color:var(--mint);width:26px;height:26px}
-button,input,select{background:#1b2431;border:1px solid var(--line);border-radius:11px;color:inherit;font:inherit;padding:9px 14px;min-width:0}button,select,summary{cursor:pointer}button{font-weight:620;transition:background .15s,border-color .15s}
-button:hover,select:hover{border-color:#9df6c880;background:#232f3f}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button,input,select{background:#281a30;border:1px solid var(--line);border-radius:11px;color:inherit;font:inherit;padding:9px 14px;min-width:0}button,select,summary{cursor:pointer}button{font-weight:620;transition:background .15s,border-color .15s}
+button:hover,select:hover{border-color:#ffa57980;background:#3b263c}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .icon{display:grid;place-items:center;width:37px;height:37px;padding:0;border-radius:50%;background:transparent}
-#prefs[aria-expanded=true],#all[aria-pressed=true]{color:var(--mint);background:#19362f}
-#load{background:var(--mint);color:#08241b;padding:10px 20px;font-weight:730}
-#load:hover{background:#c0ffe0}#load:disabled{opacity:.7;cursor:progress}
+#prefs[aria-expanded=true],#all[aria-pressed=true]{color:var(--mint);background:#281a30}
+#load{background:var(--mint);color:#1b1123;padding:10px 20px;font-weight:730}
+#load:hover{background:#ffc69d}#load:disabled{opacity:.7;cursor:progress}
 small,#count,#msg,.muted{color:var(--dim);font-size:13px;font-weight:470}
-#count{letter-spacing:0;border-left:1px solid #43505e;padding-left:12px}
-#settings{padding:16px;background:#1a222e;border-radius:14px;margin-bottom:16px}
+#count{letter-spacing:0;border-left:1px solid #554054;padding-left:12px}
+#settings{padding:16px;background:#281a30;border-radius:14px;margin-bottom:16px}
 #settings .row{flex-wrap:wrap;gap:20px}#settings small{display:block;margin-top:12px}
 #cap{width:68px;padding:6px}#bonus{accent-color:var(--mint);width:17px;height:17px}
-nav{margin:0 0 18px;flex-wrap:wrap}.search{display:flex;align-items:center;gap:8px;flex:1;min-width:138px;background:#1b2431;border:1px solid var(--line);border-radius:11px;padding-left:12px;color:var(--dim)}
-#query{background:none;border:none;width:100%;padding-left:0;color:white}#query::placeholder{color:#99a7bb}
+nav{margin:0 0 18px;flex-wrap:wrap}.search{display:flex;align-items:center;gap:8px;flex:1;min-width:138px;background:#281a30;border:1px solid var(--line);border-radius:11px;padding-left:12px;color:var(--dim)}
+#query{background:none;border:none;width:100%;padding-left:0;color:white}#query::placeholder{color:#dcc9d6}
 #msg:not(:empty){padding:8px 0 14px;color:var(--mint)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
-.set{background:linear-gradient(125deg,#202c3c,#19222e);display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;padding:18px;text-align:left;border-radius:16px;align-items:center}
+.set{background:linear-gradient(125deg,#281a30,#281a30);display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;padding:18px;text-align:left;border-radius:16px;align-items:center}
 .set .meta,.set .bar,.set .names{grid-column:1/-1}.set .meta{justify-content:space-between}
 .set strong{font-size:17px;letter-spacing:-.4px;overflow-wrap:anywhere}.meta b{color:var(--mint);font-size:16px;font-variant-numeric:tabular-nums}
 .crest,.avatar{display:grid;place-items:center;font-weight:750;position:relative;overflow:hidden}
-.crest{width:48px;height:48px;background:#ffffff0b;border-radius:14px;color:#cddbee;font-size:17px}
+.crest{width:48px;height:48px;background:#ffffff0b;border-radius:14px;color:#dcc9d6;font-size:17px}
 .crest img,.avatar img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}.crest img{padding:5px}
 .bar{display:flex;gap:3px;height:5px;border-radius:5px;overflow:hidden}.bar i{background:#ffffff1a;flex:1;border-radius:3px}.bar .on{background:var(--mint)}
-.hero{display:flex;align-items:center;gap:20px;border:1px solid var(--line);padding:24px;border-radius:18px;background:radial-gradient(ellipse at 92% 10%,#29535480,transparent 58%),linear-gradient(110deg,#223149,#18212e);margin-bottom:20px}
+.hero{display:flex;align-items:center;gap:20px;border:1px solid var(--line);padding:24px;border-radius:18px;background:radial-gradient(ellipse at 92% 10%,#55405480,transparent 58%),linear-gradient(110deg,#3b263c,#1b1123);margin-bottom:20px}
 .hero .crest{width:74px;height:74px;flex:none;background:none;font-size:26px}
 .club{flex:1;min-width:0}.club h2{margin:0 0 10px;font-size:clamp(20px,3vw,30px);letter-spacing:-.8px;line-height:1.15;overflow-wrap:anywhere}
-.club .row{max-width:340px}.club .bar{flex:1}.club small{color:#d5dfef}
+.club .row{max-width:340px}.club .bar{flex:1}.club small{color:#dcc9d6}
 .score{align-items:flex-end;flex-direction:column;gap:2px}.score b{font-size:32px;line-height:1.05;letter-spacing:-1px;color:var(--mint)}
 .deck{grid-template-columns:repeat(auto-fill,minmax(min(160px,100%),1fr));gap:14px}
-.card{background:#1b2431;border-radius:16px;overflow:hidden;border:1px solid var(--line);min-width:0}
+.card{background:#281a30;border-radius:16px;overflow:hidden;border:1px solid var(--line);min-width:0}
 .art{height:138px;position:relative;isolation:isolate;color:#392910;background:linear-gradient(115deg,#c59b52,#ffe9ac 48%,#deba71 70%,#ffe8ae);overflow:hidden}
 .art:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(123deg,transparent 0 12px,#fff4 12px 13px,transparent 13px 22px);clip-path:polygon(0 0,85% 0,40% 100%,0 100%)}
 .art:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 84%,#26190544);pointer-events:none}
@@ -117,35 +131,33 @@ nav{margin:0 0 18px;flex-wrap:wrap}.search{display:flex;align-items:center;gap:8
 details{margin-top:18px;color:var(--dim)}summary{padding:6px 0}.person{justify-content:space-between;padding:8px;border-top:1px solid var(--line)}
 .empty{text-align:center;padding:35px 8px 54px}.empty h2{margin:20px 0 6px;font-size:25px;letter-spacing:-.7px}.empty p{color:var(--dim);margin:0 0 22px}.empty svg{width:68px;height:68px;color:var(--mint);stroke-width:1}
 @media(max-width:620px){main{padding:0 14px 16px}.actions{gap:6px}header{height:62px}.hero{padding:15px;gap:10px;flex-wrap:wrap}.hero .crest{width:46px;height:46px}.score b{font-size:23px}.score small{font-size:11px}.deck{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.art{height:120px}.rank{font-size:23px;left:7px}.brand{font-size:18px}#count{display:none}.club{min-width:125px}.caption{padding:10px}.caption strong{font-size:14px}}
-#linked{padding:16px;background:linear-gradient(115deg,#18352f,#1c2834);border:1px solid #9df6c837;border-radius:16px;margin-bottom:16px}
-#linked .row{justify-content:space-between;flex-wrap:wrap}
-#linked .actions{flex-wrap:wrap}
-#linked strong{font-size:17px}
-#sync{color:#08241b;background:var(--mint)}
-#history:empty{display:none}
-#history{margin-top:14px}
-#history .person{gap:12px;flex-wrap:wrap}
-#history b{color:var(--mint)}
-#linked small{display:block;margin-top:5px}
-dialog{--mint:#89ffbe;background:radial-gradient(ellipse at 93% 0,#152b3c,transparent 58%),#0c111c;border-color:#94bce13d;box-shadow:0 36px 115px #000b,0 0 52px #49ffd70a}
-header{background:linear-gradient(90deg,#0d1420f7,#122434f2);margin:0 -26px 18px;padding:0 26px;border-bottom:1px solid #ffffff14}
+nav button[aria-pressed=true]{color:#241427;background:#ffc09a}
+nav select{max-width:100%}
+.caption small{display:block;font-size:12px;margin:4px 0;overflow-wrap:anywhere}
+.caption button{margin-top:7px;width:100%;font-size:12px;padding:9px 3px;color:#271324;background:#ffb585;font-weight:700}
+.card .art.loaded{background:radial-gradient(ellipse,#654353,#1b1225);clip-path:none}
+.loaded>:not(img),.art.loaded:before,.art.loaded:after{display:none}
+.gg-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.set .summary{grid-column:1/-1;color:var(--dim);font-size:13px}
+dialog{--mint:#ffa579;background:radial-gradient(ellipse at 93% 0,#281a30,transparent 58%),#0d0815;border-color:#d2bacc3d;box-shadow:0 36px 115px #000b,0 0 52px #ffa5790a}
+header{background:linear-gradient(90deg,#100b17f7,#281a30f2);margin:0 -26px 18px;padding:0 26px;border-bottom:1px solid #ffffff14}
 .brand{font-size:23px;font-weight:820}
-#mark{width:34px;height:34px;filter:drop-shadow(0 0 7px #65ffb764)}
-#load,#sync{background:linear-gradient(108deg,#85fbb0,#7bffda);box-shadow:0 5px 22px #61fbbc1c}
-#start{background:radial-gradient(ellipse at 50% 40%,#56ebad10,transparent 63%);padding:36px 0}
-#start svg{filter:drop-shadow(0 3px 12px #63ffc443)}
+#mark{width:34px;height:34px;filter:drop-shadow(0 0 7px #ffa57964)}
+#load{background:linear-gradient(108deg,#ffd3a6,#ff915e);box-shadow:0 5px 22px #ffa5791c}
+#start{background:radial-gradient(ellipse at 50% 40%,#ffa57910,transparent 63%);padding:36px 0}
+#start svg{filter:drop-shadow(0 3px 12px #ffa57943)}
 .hero,.set{isolation:isolate;position:relative;overflow:hidden}
-.hero{background:radial-gradient(ellipse at 78% -10%,#286c62,transparent 70%),linear-gradient(118deg,#162d45,#12233e);border-color:#99ffe134}
+.hero{background:radial-gradient(ellipse at 78% -10%,#9d4049,transparent 70%),linear-gradient(118deg,#281a30,#281a30);border-color:#ffc69d34}
 .hero:after,.set:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(119deg,#ffffff06 0 17px,transparent 17px 38px);mask-image:linear-gradient(90deg,transparent 12%,#000)}
-.hero .crest img,.set .crest img{filter:drop-shadow(0 3px 5px #02090660)}
-.hero .score b{text-shadow:0 0 22px #77fabc35}
-.set{background:linear-gradient(125deg,#1d2c40,#141d2b);border-color:#bfdcff1c}
-.set:before,.card:before{content:'';position:absolute;pointer-events:none;inset:0;background:radial-gradient(240px circle at var(--x,50%) var(--y,50%),#79fac023,transparent 75%);opacity:0;z-index:-1}
+.hero .crest img,.set .crest img{filter:drop-shadow(0 3px 5px #100b1760)}
+.hero .score b{text-shadow:0 0 22px #ffa57935}
+.set{background:linear-gradient(125deg,#281a30,#1b1123);border-color:#dcc9d61c}
+.set:before,.card:before{content:'';position:absolute;pointer-events:none;inset:0;background:radial-gradient(240px circle at var(--x,50%) var(--y,50%),#ffa57923,transparent 75%);opacity:0;z-index:-1}
 .set:hover:before,.card:hover:before{opacity:1}
-.set:hover{background:#1b2c38;border-color:#87ffca80}
-.set .crest{background:#e2f5ff10;border:1px solid #d5faff13}
-.bar .on{background:linear-gradient(110deg,#5de8a7,#b5ffdf)}
-.card{position:relative;isolation:isolate;background:linear-gradient(135deg,#223145,#131c2a);border-color:#f8d58d45;box-shadow:0 6px 12px #0002}
+.set:hover{background:#281a30;border-color:#ffa57980}
+.set .crest{background:#fff5ee10;border:1px solid #dcc9d613}
+.bar .on{background:linear-gradient(110deg,#ffa579,#ffc69d)}
+.card{position:relative;isolation:isolate;background:linear-gradient(135deg,#3b263c,#1b1123);border-color:#f8d58d45;box-shadow:0 6px 12px #0002}
 .art{background:radial-gradient(ellipse at 60% 70%,#ffe8a6,transparent 60%),linear-gradient(120deg,#c59b52,#ffeabb 33%,#efc477 56%,#ffe6a5 78%,#c18a3d)}
 .art:before{background:repeating-linear-gradient(122deg,transparent 0 12px,#fff7 12px 13px,transparent 13px 22px);clip-path:polygon(0 0,95% 0,32% 100%,0 100%)}
 .art:after{background:linear-gradient(transparent 78%,#38210844),linear-gradient(118deg,transparent 32%,#fff7 49%,transparent 65%) 100% 0/340% 100% no-repeat}
@@ -154,11 +166,11 @@ header{background:linear-gradient(90deg,#0d1420f7,#122434f2);margin:0 -26px 18px
 @media(prefers-reduced-motion:no-preference){
   @keyframes enter{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:none}}
   @keyframes light{from{opacity:.15}to{opacity:1}}
-  @keyframes loading{50%{box-shadow:0 0 24px #70f8c763}}
+  @keyframes loading{50%{box-shadow:0 0 24px #ffa57963}}
   dialog[open]{animation:enter .22s ease-out}
   .card,.set,.hero{animation:enter .26s var(--delay,0ms) backwards}
   .bar .on{animation:light .28s var(--delay,0ms) backwards}
-  .card,.set,.icon,#load,#sync,.crest img,.avatar img{transition:transform .19s ease-out,box-shadow .22s,border-color .2s,background-color .2s}
+  .card,.set,.icon,#load,.crest img,.avatar img{transition:transform .19s ease-out,box-shadow .22s,border-color .2s,background-color .2s}
   .art:after{transition:background-position .62s cubic-bezier(.15,.55,.3,1)}
   .set:before,.card:before{transition:opacity .28s}
   #load:disabled{animation:loading 1.4s infinite}
@@ -168,10 +180,31 @@ header{background:linear-gradient(90deg,#0d1420f7,#122434f2);margin:0 -26px 18px
     .card:hover .art:after{background-position:0 0,0 0}
     .card:hover .avatar img,.set:hover .crest img{transform:scale(1.05);transform-origin:center bottom}
     .set:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0003}
-    .icon:hover,#load:hover,#sync:hover{transform:translateY(-2px)}
+    .icon:hover,#load:hover{transform:translateY(-2px)}
   }
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+:host-context([data-mil-quiet]) *,:host-context([data-mil-quiet]) *:before,:host-context([data-mil-quiet]) *:after{animation:none!important;transition:none!important;box-shadow:none!important;filter:none!important}
+:host-context([data-mil-quiet]) #mark path{fill:#e1d7d4}:host-context([data-mil-quiet]) #mark rect{fill:#24222b}
+:host-context([data-mil-quiet]) dialog{background:#19171d;color:#f3efed;border-color:#49464e}:host-context([data-mil-quiet]) dialog::backdrop{background:#08080ac9;backdrop-filter:none}
+:host-context([data-mil-quiet]) header,:host-context([data-mil-quiet]) .hero,:host-context([data-mil-quiet]) .card,:host-context([data-mil-quiet]) .set,:host-context([data-mil-quiet]) #start{background:#25232b}
+:host-context([data-mil-quiet]) .art{background:#dacbb0}
+:host-context([data-mil-quiet]) .hero:after,:host-context([data-mil-quiet]) .set:after,:host-context([data-mil-quiet]) .set:before,:host-context([data-mil-quiet]) .card:before,:host-context([data-mil-quiet]) .art:before,:host-context([data-mil-quiet]) .art:after{display:none}
+:host-context([data-mil-quiet]) #load,:host-context([data-mil-quiet]) .bar .on{background:#e1d7d4}
+:host-context([data-mil-quiet]) dialog{--mint:#e1d7d4}
+:host-context([data-mil-quiet]) .set:hover,:host-context([data-mil-quiet]) .card:hover,:host-context([data-mil-quiet]) .icon:hover,:host-context([data-mil-quiet]) .crest img,:host-context([data-mil-quiet]) .avatar img{transform:none}
+.art.special{background:radial-gradient(ellipse at 68% 50%,hsl(var(--tone) 55% 41%),#140e24);color:#fff3ce}
+.shell{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.art.loaded .shell{display:none}
+.art .gg-art{z-index:3}
+.caption a{display:block;color:#ffcca9;text-decoration:none;font-size:12px;margin-top:8px}
+.caption a:hover{text-decoration:underline}
+.club .bar{margin-bottom:7px}
+.deck .card{display:flex;flex-direction:column}
+.deck .card .caption{flex:1;display:flex;flex-direction:column;align-items:stretch}
+.deck .card .caption button{margin-top:auto}
+@media(max-width:620px){.deck{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.caption{padding:9px}.art{height:124px}.rank{font-size:21px}.score{align-items:start}.hero .club{min-width:120px}.brand #count{display:none}}
 dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:none;max-height:none;box-shadow:none;border:0;border-radius:0}
     #access,#done,#close,#refresh,#export,#news{display:none} @media(max-width:410px){dialog[open]{padding:12px} .palette{gap:4px} .palette button{width:26px;height:26px}}@media(prefers-reduced-motion:no-preference){
  @keyframes revealMil{from{opacity:0;translate:0 7px}}
@@ -189,21 +222,20 @@ dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:no
 <header><div class="brand"><button class="icon" id="back" aria-label="Все наборы" hidden><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>${mileniumMark}Gallery<span id="count"></span></div>
 <div class="actions"><button id="prefs" class="icon" title="Настройки и расчёт" aria-label="Настройки и расчёт" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button><button class="icon" id="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div></header>
 <section id="settings" hidden><div class="row"><label>Мест <input id="cap" type="number" min="1" max="60" value="15"></label><label class="toggle"><input id="bonus" type="checkbox" checked> Бонус первого владельца</label></div>
-<small>Оценка для обычного золота 75–90. Метка ① означает первого владельца. Подбор локальный, без записи в EA.</small></section>
+<small>Число мест берём из FUT.GG, пока ты не укажешь его вручную. Расчёт учитывает базовые очки и бонус первого владельца. Другие бонусы и история EA недоступны.</small></section>
 <nav id="tools" hidden><select id="mode" aria-label="Категория"><option value="club">Клубы</option><option value="league">Лиги</option></select>
 <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" placeholder="Поиск" aria-label="Поиск"></label>
 <button id="export" title="Скачать сводку и таблицу для сайта Milenium">Выгрузить клуб</button><button id="refresh">Обновить клуб</button><button id="table" aria-pressed="false">Таблица</button>
 <button id="all" aria-pressed="false">Составы</button></nav>
 <div id="msg" role="status"></div>
-<section id="linked" hidden><div class="row"><div><strong>FC Enhancer</strong><small id="liveStatus">Игровая коллекция</small></div><div class="actions"><button id="live">Открыть наборы</button><button id="sync">Синхронизировать</button></div></div><div id="history"></div></section>
-<div id="start" class="empty"><svg viewBox="0 0 64 64"><rect x="17" y="8" width="32" height="46" rx="6" transform="rotate(-16 33 31)"/><rect x="22" y="9" width="32" height="46" rx="6" transform="rotate(12 38 32)" fill="#1b3035"/><path d="m38 23 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></svg><h2>Твоя коллекция</h2><p>Локальный подбор без изменений в EA</p><button id="load">Синхронизировать клуб</button></div>
+<div id="start" class="empty"><svg viewBox="0 0 64 64"><rect x="17" y="8" width="32" height="46" rx="6" transform="rotate(-16 33 31)"/><rect x="22" y="9" width="32" height="46" rx="6" transform="rotate(12 38 32)" fill="#281a30"/><path d="m38 23 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></svg><h2>Твоя коллекция</h2><p>Игроки по клубам, расчёт очков и недостающие промокарты</p><button id="load">Синхронизировать клуб</button></div>
 <div id="view"></div></main></dialog>`;
   const $=id=>root.getElementById(id), modal=root.querySelector('dialog'), view=$('view');
   const message=t=>$('msg').textContent=t;
-  const connected=false;
+  checkAccount();
   const cards=new Map(), seen=new Set();
   const catalogues=new Map();
-  let table=false,sort='rating',direction=-1,page=0;
+  let customSize=false,table=false,sort='rating',direction=-1,page=0;
   const clubOwner=persona;
   function verifyOwner(){
     if(!clubOwner||!checkAccount()||persona!==clubOwner){
@@ -244,8 +276,191 @@ dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:no
     next.onclick=()=>{page++;render();modal.scrollTop=0};
     view.append(prev,node('span',' '+(page+1)+' / '+pages+' '),next);
   }
-  function missing(set,mode){
-    const key=mode+':'+set.id;
+  // Load one set at a time. Never send the club roster or EA session to FUT.GG.
+  let seq=0,activeImages=0,artBlocked=false;
+  const waiting=new Map(),artCache=new Map(),jobs=[];
+  function request(setId,version){
+    return new Promise(resolve=>{
+      const id=++seq;
+      const done=data=>{clearTimeout(timer);waiting.delete(id);resolve(data)};
+      const timer=setTimeout(()=>done(),25000);
+      waiting.set(id,done);
+      host.dispatchEvent(new CustomEvent('mil-gallery-read',{bubbles:true,detail:JSON.stringify({seq:id,setId,version})}));
+    });
+  }
+  host.addEventListener('mil-gallery-data',e=>{
+    let response;
+    try{response=JSON.parse(e.detail)}catch{return}
+    waiting.get(response?.seq)?.(response.data);
+  });
+  async function pump(){
+    while(activeImages<4&&jobs.length){
+      const img=jobs.shift();
+      if(artBlocked||!img.isConnected||!modal.open)continue;
+      activeImages++;
+      try{
+        const {set,version}=img.dataset;
+        const data=await request(+set,+version);
+        if(data?.blocked){artBlocked=true;continue}
+        if(!/^data:image\/(webp|png|jpeg|avif);base64,/.test(data?.image||''))continue;
+        artCache.set(version,data.image);
+        if(artCache.size>100)artCache.delete(artCache.keys().next().value);
+        if(img.isConnected)img.src=data.image;
+      }finally{activeImages--}
+    }
+  }
+  const lazy=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting){
+      lazy.unobserve(entry.target);jobs.push(entry.target);
+    }
+    pump();
+  },{root:modal,rootMargin:'160px'});
+  function market(c){
+    try{
+      verifyOwner();
+      if(document.hidden||!modal.open||running||!Number.isSafeInteger(c.version)||c.version<=0||
+        !document.querySelector('.layout-hub .ut-tile-hub-sbc')||
+        [...document.querySelectorAll('iframe[src*="captcha" i],iframe[src*="arkose" i],input[type=password],[role=dialog],.ut-click-shield-showing')].some(el=>el.getClientRects().length))throw Error();
+      const root=getAppMain().getRootViewController().getPresentedViewController().getCurrentViewController();
+      const controller=root?.getCurrentController?.()??root;
+      const nav=controller?.getNavigationController?.()??root;
+      if(typeof nav?.pushViewController!=='function')throw Error();
+      const query=new UTSearchCriteriaDTO();
+      Object.assign(query,{type:SearchType.PLAYER,defId:[c.version],offset:0});
+      const wide=typeof UTMarketSearchResultsSplitViewController!=='undefined'&&typeof isPhone==='function'&&!isPhone();
+      const results=wide?new UTMarketSearchResultsSplitViewController():new UTMarketSearchResultsViewController();
+      services.Item.clearTransferMarketCache();
+      results.initWithSearchCriteria(query);
+      nav.pushViewController(results,true);
+      modal.close();
+    }catch{message('Не удалось открыть рынок. Проверь доступ к трансферам и вернись на Home.')}
+  }
+  function cardView(c,setId,buy=false){
+    const el=node('article',null,'card'),art=node('div',null,'art'),caption=node('div',null,'caption');
+    const rank=node('div',String(c.rating),'rank');
+    rank.append(picture('club',c.club,c.name));art.append(picture('player',c.player,c.name),rank);
+    if(c.rarity>1){
+      art.classList.add('special');
+      art.style.setProperty('--tone',String((c.rarity*47)%360));
+      try{
+        const r=repositories.Rarity.getRarity(c.rarity);
+        const shell=node('img',null,'shell');shell.alt='';
+        shell.src=AssetLocationUtils.getShellUri(ItemViewSize.LARGE,1,c.rarity,ItemRatingTier.NONE,r.getGuid());
+        shell.onerror=()=>shell.remove();art.prepend(shell);
+      }catch{}
+    }
+    if(c.art&&!artBlocked){
+      const img=node('img',null,'gg-art');img.alt=c.name+' · '+c.promo;
+      img.dataset.set=c.artSet||setId;img.dataset.version=c.version;
+      img.onload=()=>{art.classList.add('loaded');img.hidden=false};
+      img.hidden=true;art.append(img);
+      if(artCache.has(String(c.version)))img.src=artCache.get(String(c.version));
+      else lazy.observe(img);
+    }
+    const name=node('strong',c.name);name.title=c.name;
+    caption.append(name,node('small',c.promo||('Рейтинг '+c.rating)),node('b',c.points?format(c.points)+' очк.':'Нет оценки'));
+    if(buy){
+      caption.append(node('small',c.gain==null?'':c.gain?'Прирост ≈ +'+format(c.gain):'Без прироста'));
+      const open=node('button',c.price?'На рынок · '+format(c.price):'На рынок');
+      open.title='Искать '+c.name+' · '+(c.promo||c.rating)+' на рынке EA';
+      open.onclick=e=>{if(e.isTrusted)market(c)};
+      caption.append(open);
+    }else if(c.first)caption.append(node('small','Первый владелец'));
+    if(/^\/players\/[a-z0-9-]+\/27-\d+\/$/i.test(c.url)&&c.url.endsWith('/27-'+c.version+'/')){
+      const link=node('a','FUT.GG ↗');link.href='https://www.fut.gg'+c.url;
+      link.target='_blank';link.rel='noopener noreferrer';link.title='Посмотреть эту версию на FUT.GG';
+      caption.append(link);
+    }
+    el.append(art,caption);
+    return el;
+  }
+  let showMissing=false,promo='',order='gain',displayCount=20;
+  function showSet(s,mode,bonus){
+    const data=catalogues.get(mode+':'+s.id);
+    const {total,selected:pick,bonus:extra}=s.pick;
+    const hero=node('div',null,'hero'),title=node('div',null,'club'),score=node('div',null,'score');
+    title.append(node('h2',s.name),bar(pick.length,s.limit),node('small',pick.length+' / '+s.limit+' мест · '+s.cards.length+' версий в клубе'));
+    score.append(node('b',pick.length?'≈ '+format(total):'—'),node('small',extra?'Очки · бонус +'+format(extra):'Расчёт очков'));
+    hero.append(picture(mode,s.id,s.name),title,score);
+    view.append(hero);
+    if(data?.date)view.append(node('p','Каталог FUT.GG от '+data.date+' · новые версии могут отсутствовать.','muted'));
+    if(s.scored.length<s.cards.length)view.append(node('p','Без оценки · '+(s.cards.length-s.scored.length)+' из '+s.cards.length+'. Эти карты не вошли в сумму.','muted'));
+    if(data?.grades?.length&&pick.length===s.limit&&data.limit===s.limit){
+      const next=data.grades.find(([,min])=>min>total);
+      score.append(node('small',next?'До '+next[0]+' ещё ≈ '+format(next[1]-total):'Прогноз · S'));
+    }
+    const controls=node('nav'),owned=node('button','В клубе · '+s.cards.length),missing=node('button','Кого докупить');
+    const absent=data?.cards?.filter(c=>!cards.has(c.version)&&!c.locked)||[];
+    if(data?.cards)missing.textContent+=' · '+absent.length;
+    owned.setAttribute('aria-pressed',String(!showMissing));missing.setAttribute('aria-pressed',String(showMissing));
+    owned.onclick=missing.onclick=e=>{showMissing=e.currentTarget===missing;promo='';displayCount=20;render()};
+    controls.append(owned);view.append(controls);
+    let rows=showMissing?absent:[...s.cards];
+    if(data?.pending)view.append(node('p','Загружаю версии и очки FUT.GG…'));
+    if(false){
+      const info=node('p',s.setId?'Каталог FUT.GG не ответил. Доступны данные клуба.':'Для этой команды нет отдельного набора в каталоге FUT.GG.','muted');
+      view.append(info);
+      if(data?.error){
+        const retry=node('button','Повторить');retry.onclick=()=>loadSet(s,mode);view.append(retry);
+      }
+      if(showMissing){if(finished)missingEA(s,mode);return}
+    }
+    if(data?.partial)view.append(node('p','FUT.GG вернул часть каталога.','muted'));
+    if(showMissing&&data?.cards){
+      const platform=data.platform==='pc'?'ПК':data.platform==='console'?'Консоль':'Выбери рынок в настройках';
+      view.append(node('p','FUT.GG · '+platform+(data.priceDate?' · цены на '+data.priceDate:'')+'. Поиск по точной версии в EA. Наличие лотов не гарантировано, покупка вручную.','muted'));
+      const sorter=node('select');sorter.setAttribute('aria-label','Сортировка');
+      for(const [key,text] of [['gain','По приросту'],['price','Сначала дешевле'],['points','По очкам']])sorter.add(new Option(text,key));
+      sorter.value=order;sorter.onchange=()=>{order=sorter.value;displayCount=20;render()};
+      controls.append(sorter);
+    }
+    const promos=[...new Set(rows.map(c=>c.promo).filter(Boolean))].sort();
+    if(promos.length){
+      const filter=node('select');filter.setAttribute('aria-label','Промо');
+      filter.add(new Option('Все версии',''));
+      for(const label of promos)filter.add(new Option(label,label));
+      filter.value=promo;filter.onchange=()=>{promo=filter.value;displayCount=20;render()};
+      controls.append(filter);
+    }
+    if(promo)rows=rows.filter(c=>c.promo===promo);
+    const byPoints=(a,b)=>(b.points||0)-(a.points||0)||b.rating-a.rating;
+    if(showMissing){
+      for(const card of rows)card.gain=Math.max(0,best([...s.scored,card],s.limit,bonus).total-total);
+      const byPrice=(a,b)=>(a.price||Infinity)-(b.price||Infinity);
+      rows.sort(order==='price'?(a,b)=>byPrice(a,b)||byPoints(a,b):order==='gain'?(a,b)=>b.gain-a.gain||byPrice(a,b)||byPoints(a,b):byPoints);
+    }else rows.sort(byPoints);
+    if(!rows.length&&!data?.pending)view.append(node('p','Подходящих карт нет.'));
+    const grid=node('div',null,'grid deck');
+    for(const c of rows.slice(0,displayCount))grid.append(cardView(c,s.setId,showMissing));
+    view.append(grid);
+    if(rows.length>displayCount){
+      const more=node('button','Показать ещё · '+(rows.length-displayCount));more.style.marginTop='16px';
+      more.onclick=()=>{const y=modal.scrollTop;displayCount+=20;render();modal.scrollTop=y};
+      view.append(more);
+    }
+    if(!finished)view.append(node('p','Заверши загрузку клуба для сверки всех карт.'));
+    missing.disabled=!finished;
+  }
+  async function loadSet(s,mode){
+    const key=mode+':'+s.id;
+    if(!s.setId||catalogues.get(key)?.pending)return;
+    const state={pending:true};
+    catalogues.set(key,state);render();
+    const data=await request(s.setId);
+    if(!host.isConnected||catalogues.get(key)!==state)return;
+    try{verifyOwner()}catch{return}
+    if(!Array.isArray(data?.cards))catalogues.set(key,{error:true});
+    else{
+      catalogues.set(key,data);
+      for(const c of data.cards){
+        const mine=cards.get(c.version);
+        if(mine&&!mine.evolved)Object.assign(mine,{art:c.art,promo:c.promo,points:c.points,artSet:s.setId,rarity:c.rarity,url:c.url,pickGroup:c.pickGroup});
+      }
+    }
+    if(selected===s.id&&$('mode').value===mode)render();
+  }
+  function missingEA(set,mode){
+    const key='ea:'+mode+':'+set.id;
     const state=catalogues.get(key)||{offset:0,done:false,list:new Map(),seen:new Set()};
     catalogues.set(key,state);
     const box=node('section'),button=node('button',state.offset?'Показать ещё':'Найти недостающие карты');
@@ -254,7 +469,8 @@ dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:no
       box.replaceChildren(node('h3','Нет в клубе · '+state.list.size+(state.done?'':' · поиск не завершён')));
       for(const c of [...state.list.values()].sort((a,b)=>b.points-a.points)){
         const row=node('div',null,'person');
-        row.append(node('span',c.rating+' · '+c.name),node('small',c.clubName),node('b',format(c.points)+' очк.'));
+        const open=node('button','На рынок');open.onclick=e=>{if(e.isTrusted)market(c)};
+        row.append(node('span',c.rating+' · '+c.name),node('b',format(c.points)+' очк.'),open);
         box.append(row);
       }
       if(!state.done)box.append(button);
@@ -308,7 +524,7 @@ dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:no
   const motion=matchMedia('(prefers-reduced-motion: no-preference) and (hover:hover) and (pointer:fine)');
   let frame=0;
   view.addEventListener('pointermove',event=>{
-    if(!motion.matches||frame)return;
+    if(!motion.matches||frame||document.documentElement.hasAttribute('data-mil-quiet'))return;
     const card=event.target.closest('.card,.set');
     if(!card)return;
     frame=requestAnimationFrame(()=>{
@@ -326,7 +542,7 @@ dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:no
   function render(){
     view.replaceChildren();
     const detail=selected!==null;
-    $('linked').hidden=detail||!connected||!!cards.size;
+    lazy.disconnect();jobs.length=0;
     $('back').hidden=!detail;$('mark').toggleAttribute('hidden',detail);modal.style.width='';
     $('tools').hidden=detail||!cards.size;
     $('count').textContent=cards.size?'Карт в клубе · '+format(cards.size):'';
@@ -341,17 +557,25 @@ dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:no
     if(!$('cap').checkValidity()||!$('cap').value){view.append(node('p','Выбери от 1 до 60 мест.'));$('settings').hidden=false;$('prefs').setAttribute('aria-expanded','true');return}
     const limit=Number($('cap').value), bonus=$('bonus').checked, mode=$('mode').value;
     if(!cards.size){if(finished)view.append(node('p','Нет доступных карт.'));return}
-    const sets=group([...cards.values()],mode).filter(s=>s.name.toLowerCase().includes($('query').value.toLowerCase().trim()));
-    for(const s of sets)s.pick=best(s.cards.filter(c=>c.points),limit,bonus);
-    const grid=node('div',null,detail?'grid deck':'grid');
+    const query=$('query').value.toLowerCase().trim();
+    const sets=group([...cards.values()],mode).filter(s=>s.name.toLowerCase().includes(query)||s.cards.some(c=>c[mode+'Name'].toLowerCase().includes(query)));
+    rankSets(sets,limit,bonus,customSize,catalogues,mode);
+    const grid=node('div',null,'grid');
     if(!detail){
-      sets.sort((a,b)=>b.pick.total-a.pick.total);
+
+      view.append(node('p','Игроков · '+new Set([...cards.values()].map(c=>c.player)).size+'   /   '+(mode==='club'?'Клубов':'Лиг')+' · '+sets.length+'   /   Оценка по картам в клубе, без истории EA','muted'));
       if(!sets.length)view.append(node('p','Совпадений нет.'));
       for(const s of sets){
         const button=node('button',null,'set'),meta=node('div',null,'meta');
-        meta.append(node('b','≈ '+format(s.pick.total)+' очк.'),node('small',s.pick.selected.length+' / '+limit));
-        button.append(picture(mode,s.id,s.name),node('strong',s.name),meta,bar(s.pick.selected.length,limit));
-        button.onclick=()=>{scroll=modal.scrollTop;selected=s.id;render();modal.scrollTop=0};
+        meta.append(node('b',s.pick.selected.length?'≈ '+format(s.pick.total)+' очк.':'Нет оценки'),node('small',s.pick.selected.length+' / '+s.limit));
+        button.append(picture(mode,s.id,s.name),node('strong',s.name),meta,bar(s.pick.selected.length,s.limit));
+        const unknown=s.cards.length-s.scored.length;
+        button.append(node('span','Игроков · '+s.players+'   /   Версий · '+s.cards.length+(unknown?'   /   Без оценки · '+unknown:''),'summary'));
+        button.onclick=()=>{
+          scroll=modal.scrollTop;selected=s.id;showMissing=false;promo='';displayCount=20;
+          if(s.setId&&!catalogues.has(mode+':'+s.id))loadSet(s,mode);else render();
+          modal.scrollTop=0;
+        };
         if(expanded)button.append(node('small',s.pick.selected.map(c=>c.short).join(' · ')||'Без оценки','names'));
         button.style.setProperty('--delay',Math.min(8,grid.childElementCount)*24+'ms');
         grid.append(button);
@@ -360,40 +584,16 @@ dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:no
     }else{
       const s=sets.find(x=>x.id===selected);
       if(!s){selected=null;return render()}
-      const {total,selected:pick,bonus:extra}=s.pick;
-      modal.dataset.suggestedWidth='min('+Math.min(994,Math.max(632,40+192*pick.length))+'px,95vw)';
-      const hero=node('div',null,'hero'),title=node('div',null,'club'),progress=node('div',null,'row'),score=node('div',null,'score');
-      progress.append(bar(pick.length,limit),node('small',pick.length+' / '+limit));
-      title.append(node('h2',s.name),progress);
-      score.append(node('b','≈ '+format(total)),node('small',extra?'Очки · бонус +'+format(extra):'Очки'));
-      hero.append(picture(mode,s.id,s.name),title,score);
-      view.append(hero,grid);
-      for(const c of [...pick].sort((a,b)=>b.points-a.points)){
-        const el=node('article',null,'card'),art=node('div',null,'art'),caption=node('div',null,'caption');
-        const rank=node('div',String(c.rating),'rank');
-        rank.append(picture('club',c.club,c.clubName));art.append(picture('player',c.player,c.name),rank);
-        if(c.first){const icon=node('span','1','owner');icon.title='Первый владелец';icon.setAttribute('aria-label',icon.title);art.append(icon)}
-        el.title=c.name+' · '+c.clubName+(c.first?' · Первый владелец':'');
-        caption.append(node('strong',c.short),node('b',format(c.points)+' очк.'));
-        el.style.setProperty('--delay',Math.min(8,grid.childElementCount)*32+'ms');
-        el.append(art,caption);grid.append(el);
-      }
-      if(finished){}
-      else view.append(node('p','Заверши загрузку клуба для поиска недостающих карт.'));
-      const unknown=s.cards.filter(c=>!c.points);
-      if(unknown.length){
-        const details=node('details');details.append(node('summary','Без оценки · '+unknown.length));
-        for(const c of unknown){const line=node('div',null,'person');line.append(node('span',c.name),node('b',c.rating));details.append(line)}
-        view.append(details);
-      }
+      showSet(s,mode,bonus);
     }
   }
   $('prefs').onclick=()=>{$('settings').hidden=!$('settings').hidden;$('prefs').setAttribute('aria-expanded',String(!$('settings').hidden));modal.scrollTop=0};
   $('back').onclick=()=>{message('');selected=null;render();modal.scrollTop=scroll};
-  $('mode').onchange=()=>{selected=null;$('cap').value=$('mode').value==='club'?15:30;render()};
+  $('mode').onchange=()=>{customSize=false;selected=null;$('cap').value=$('mode').value==='club'?15:30;render()};
   $('table').onclick=()=>{table=!table;selected=null;page=0;$('query').value='';render()};
   $('query').oninput=()=>{selected=null;page=0;render()};
-  $('cap').oninput=$('bonus').onchange=render;
+  $('cap').oninput=()=>{customSize=true;render()};
+  $('bonus').onchange=render;
   $('all').onclick=()=>{expanded=!expanded;$('all').setAttribute('aria-pressed',String(expanded));render()};
   const clubs=['Aurora FC','North City','Westside','Porto Azul','Real Costa','Riviera'];
   const names=['Bruno Silva','Leo Martín','Max Winter','Enzo Serra','Nico Weber','Alex Torres','João Costa','Lucas Cruz','Evan Carter','Dani Soler','Ian Bell','Theo Petit'];

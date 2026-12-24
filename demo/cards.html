@@ -150,7 +150,7 @@ dialog::backdrop{background:#061221dd}
 </style>
 <script>
 </script><script>
-// Expose only the card version and EA market estimate to Milenium's isolated UI.
+// Expose card details and the EA estimate to Milenium's isolated UI.
 (()=>{
   function install(){
     if(typeof UTItemView==='undefined')return false;
@@ -165,10 +165,16 @@ dialog::backdrop{background:#061221dd}
         if(!node)return result;
         const id=Number(item?.definitionId);
         if(!node.matches('.item.player,.item.tactics')||!item?.isPlayer?.()||!Number.isSafeInteger(id)||id<1||item.isCustomBrick?.()||item.isValid?.()===false){
-          node.removeAttribute('data-mil-card');return result;
+          delete node.dataset.milPlayer;node.removeAttribute('data-mil-card');return result;
         }
         let avg=0;
         try{avg=Number(item.getMarketAverage?.())}catch{}
+        let data,pos='';
+        try{data=item.getStaticData?.()}catch{}
+        try{pos=UTLocalizationUtil.positionIdToName(item.preferredPosition,services.Localization)}catch{}
+        const name=data?.commonName||data?.lastName||data?.name||item.name||'Игрок';
+        const info=JSON.stringify([String(name),Number(item.rating)||'',pos?.length<=5?pos:'',!!item.concept]);
+        if(node.dataset.milPlayer!==info)node.dataset.milPlayer=info;
         const stamp=id+'|'+(Number.isSafeInteger(avg)&&avg>0&&avg<=15000000?avg:0);
         if(node.dataset.milCard!==stamp)node.dataset.milCard=stamp;
       }catch{}
@@ -176,6 +182,7 @@ dialog::backdrop{background:#061221dd}
     }
     const reset=proto.resetRender;
     if(typeof reset==='function')proto.resetRender=function(...args){
+      this.getRootElement()?.removeAttribute('data-mil-player');
       this.getRootElement()?.removeAttribute('data-mil-card');
       return reset.apply(this,args);
     };
@@ -200,7 +207,7 @@ dialog::backdrop{background:#061221dd}
       box-sizing:border-box;left:50%;top:0;transform:translate(-50%,-78%);z-index:30;
       white-space:nowrap;pointer-events:none;user-select:none;letter-spacing:0;
       font:750 11px/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums;
-      color:#ffedb5;background:linear-gradient(115deg,#161a2b,#162932 78%,#24434b);
+      color:#ffedb5;background:linear-gradient(115deg,#1b1123,#281a30 78%,#3b263c);
       border:1px solid #ffdd8f91;border-radius:20px;box-shadow:0 2px 6px #0007;
       padding:2px 6px;text-shadow:0 1px 2px #0006}
     .item.large[data-mil-card]>.mil-card-tag{font-size:13px;padding:4px 10px}
@@ -208,8 +215,8 @@ dialog::backdrop{background:#061221dd}
     .item[data-mil-card]>.mil-card-tag:before{content:'';display:block;width:.76em;height:.76em;
       border-radius:50%;box-shadow:inset 0 0 0 1px #fff3ae,inset 0 0 0 2px #d99229;
       background:linear-gradient(125deg,#fff1ad 20%,#ffc658 60%,#c77d1d)}
-    .item[data-mil-card]>.mil-card-tag[data-source="ea"]:after{content:'EA';color:#b4d2ec;font-size:.73em}
-    .item[data-mil-card]>.mil-card-tag[data-source="missing"]{color:#d0d5e0;border-color:#96abbd66}
+    .item[data-mil-card]>.mil-card-tag[data-source="ea"]:after{content:'EA';color:#dcc9d6;font-size:.73em}
+    .item[data-mil-card]>.mil-card-tag[data-source="missing"]{color:#dcc9d6;border-color:#dcc9d666}
   `;
   document.documentElement.append(style);
   let market='',pending=false,timer,stopped=false;
@@ -228,6 +235,163 @@ dialog::backdrop{background:#061221dd}
     const description=price?(source==='ea'?'Средняя EA':'Оценка FUT.GG')+' · '+display(price)+' мон.' :'Нет цены';
     if(tag.getAttribute('aria-label')!==description)tag.setAttribute('aria-label',description);
   }
+  // Share the pitch price cache. Never infer prices from rounded badge text.
+  const totals=document.createElement('div');
+  totals.dataset.milSquad='';
+  totals.style.cssText='display:block;flex:none;min-width:0;margin:6px 0 12px;box-sizing:border-box';
+  const shadow=totals.attachShadow({mode:'open'});
+  shadow.innerHTML=`<style>
+    *{box-sizing:border-box}
+    section{background:linear-gradient(130deg,#302034,#191523 80%);border:1px solid #ffc19c38;border-radius:14px;color:#fff4ea;font:13px/1.3 system-ui;font-variant-numeric:tabular-nums;overflow:hidden}
+    button{display:flex;align-items:center;text-align:left;width:100%;border:0;background:none;color:inherit;padding:11px 12px;cursor:pointer;gap:7px;font:inherit}
+    button:focus-visible{outline:2px solid #ffae83;outline-offset:-3px}
+    strong{font-weight:650;flex:1}
+    button:after{content:'';width:6px;height:6px;border:solid #ffc2a3;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 3px 4px}
+    [aria-expanded=true]:after{transform:rotate(225deg);margin-top:7px}
+    b{color:#ffdc95;white-space:nowrap}button b{font-size:17px}
+    button b:before{content:'';display:inline-block;width:10px;height:10px;background:#ffc75a;border-radius:50%;box-shadow:inset 0 0 0 2px #ffe4a0,inset 0 0 0 3px #9b6529;margin-right:5px}
+    small{color:#e2c6d6;font-size:11px}
+    footer{padding:0 12px 9px;color:#f2cdbd;font-size:11px}footer:empty{display:none}
+    ol{list-style:none;padding:5px 10px 8px;margin:0;max-height:var(--space,32vh);overflow:auto;border-top:1px solid #ffffff18;scrollbar-width:thin}
+    li{display:grid;grid-template-columns:24px 32px minmax(0,1fr) auto;align-items:center;gap:5px;min-height:25px}
+    i{text-align:center;background:#ffdea4;border-radius:4px;color:#251525;font:750 11px/17px system-ui}
+    span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .concept span{color:#b4d8ff}
+    :host-context([data-mil-quiet]) section{background:#24232b}
+  @media(prefers-reduced-motion:no-preference){
+ @keyframes revealMil{from{opacity:0;translate:0 7px}}
+ @keyframes priceMil{from{opacity:.3;scale:.85}}
+ .set,.card,.palette button,.row,#rows>*,.grid>*,#team li,dialog[open] dl>div{animation:revealMil .32s ease-out backwards}
+ :is(.set,.card,.palette button,.row,#rows>*,.grid>*,dl>div):nth-child(2n){animation-delay:55ms}
+ :is(.set,.card,.palette button,.row,#rows>*,.grid>*,dl>div):nth-child(3n){animation-delay:105ms}
+ button{transition:background-color .2s,box-shadow .2s,translate .2s}
+ button:hover{translate:0 -2px}
+ button:active{translate:0 1px}
+ .mil-card-tag{animation:priceMil .28s ease-out}
+}
+</style><section><button type="button" aria-expanded="true" aria-controls="squad"><strong></strong><b></b></button><footer></footer><ol id="squad"></ol></section>`;
+  const list=shadow.querySelector('ol'),fold=shadow.querySelector('button');
+  let signature='',content,collapsed;
+  function fit(){
+    if(!content||!totals.isConnected)return;
+    const css=getComputedStyle(content);
+    const buttons=content.querySelector('.sbc-button-container');
+    const details=content.querySelector('.ut-sbc-challenge-details-view');
+    const reserve=details?Math.min(100,details.scrollHeight):content.querySelector('.ut-squad-summary')?.offsetHeight||0;
+    const space=content.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom)-(buttons?.offsetHeight||0)-reserve-76;
+    const closed=collapsed??(space<78);
+    list.hidden=closed;
+    fold.setAttribute('aria-expanded',String(!closed));
+    totals.style.setProperty('--space',Math.max(76,space)+'px');
+  }
+  const sizing=new ResizeObserver(fit);
+  fold.onclick=()=>{collapsed=!list.hidden;fit()};
+  function squad(){
+    const visible=selector=>[...document.querySelectorAll(selector)].filter(n=>n.getClientRects().length&&n.checkVisibility({checkVisibilityCSS:true}));
+    const panels=visible('.SBCSquadPanel .challenge-content');
+    const fields=visible('.ut-squad-pitch-view').filter(el=>el.querySelector('[data-mil-card]'));
+    const buttons=panels[0]?.querySelector('.sbc-button-container');
+    const players=[];
+    if(panels.length===1&&fields.length===1&&buttons&&visible('.ut-squad-summary.sbc-summary').length===1){
+      for(const card of fields[0].querySelectorAll('[data-mil-card]')){
+        if(!card.getClientRects().length||!card.checkVisibility({checkVisibilityCSS:true}))continue;
+        const [id,avg]=card.dataset.milCard.split('|').map(Number);
+        let info;
+        try{info=JSON.parse(card.dataset.milPlayer)}catch{}
+        const [name,rating,pos,concept]=Array.isArray(info)?info:['Игрок','','',false];
+        const price=cache.get(id)?.price||avg;
+        players.push({name,rating,pos,concept,price:Number.isSafeInteger(price)&&price>0?price:0});
+      }
+    }
+    if(!players.length){
+      if(content){totals.remove();sizing.disconnect();content=null;signature='';collapsed=undefined}
+      return;
+    }
+    if(content!==panels[0]||totals.nextElementSibling!==buttons){
+      content=panels[0];buttons.before(totals);
+      sizing.disconnect();sizing.observe(content);sizing.observe(buttons);fit();
+    }
+    const key=JSON.stringify(players);
+    if(signature===key)return;
+    signature=key;
+    const sum=rows=>rows.reduce((n,p)=>n+p.price,0);
+    const value=rows=>{
+      const n=sum(rows);
+      return rows.some(p=>!p.price)?(n?'от '+display(n):'—'):display(n);
+    };
+    const concepts=players.filter(p=>p.concept),missing=players.filter(p=>!p.price).length;
+    shadow.querySelector('strong').textContent='Состав · '+players.length;
+    shadow.querySelector('b').textContent=value(players);
+    shadow.querySelector('footer').textContent=[
+      concepts.length&&concepts.length<players.length?'Из клуба '+value(players.filter(p=>!p.concept)):'',
+      concepts.length?'Докупить · '+concepts.length+' на '+value(concepts):'',
+      missing?'Без цены · '+missing:''
+    ].filter(Boolean).join('  ·  ');
+    list.replaceChildren(...players.map(p=>{
+      const li=document.createElement('li');
+      if(p.concept)li.className='concept';
+      li.title=p.name+(p.concept?' · Концепт':'');
+      for(const [tag,text] of [['i',p.rating],['small',p.pos],['span',p.name],['b',p.price?display(p.price):'—']]){
+        const cell=document.createElement(tag);cell.textContent=text;li.append(cell);
+      }
+      return li;
+    }));
+    fit();
+  }
+  // EA scales pitch slots. Shift in percentages of the rendered label height
+  // so zoom and formation changes do not accumulate offsets.
+  let frame=0;
+  const watched=new Set(),shifts=new WeakMap();
+  const pitch='.ut-squad-pitch-view',summary='.ut-squad-summary';
+  const resize=new ResizeObserver(scheduleLayout);
+  const positions=new MutationObserver(records=>{
+    if(records.some(r=>!r.target.classList.contains('mil-card-tag')))scheduleLayout();
+  });
+  function scheduleLayout(){
+    if(!frame&&!stopped&&!document.hidden)frame=requestAnimationFrame(layout);
+  }
+  function layout(){
+    frame=0;
+    squad();
+    const panels=[...document.querySelectorAll(summary)];
+    const fields=[...document.querySelectorAll(pitch)];
+    const current=new Set([...panels,...fields]);
+    if(current.size!==watched.size||[...current].some(n=>!watched.has(n))){
+      positions.disconnect();
+      for(const node of current)positions.observe(node,{subtree:true,attributes:true,attributeFilter:['class','style','index']});
+    }
+    for(const node of watched)if(!current.has(node)){resize.unobserve(node);watched.delete(node)}
+    for(const node of current)if(!watched.has(node)){resize.observe(node);watched.add(node)}
+    const bounds=panels.map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height);
+    const changes=[];
+    for(const tag of document.querySelectorAll(pitch+' .mil-card-tag,.mil-card-tag[data-mil-shift]')){
+      const field=tag.closest(pitch);
+      let next=0;
+      if(field){
+        const r=tag.getBoundingClientRect();
+        if(!r.height)continue;
+        const top=r.top-(shifts.get(tag)||0)*r.height/100;
+        let edge=-Infinity;
+        for(const b of bounds){
+          if(r.right>b.left&&r.left<b.right&&top+r.height>b.top&&top<b.bottom+3)
+            edge=Math.max(edge,b.bottom);
+        }
+        next=Math.max(0,Math.ceil((edge+3-top)*100/r.height));
+      }
+      if(next!==(shifts.get(tag)||0))changes.push([tag,next]);
+    }
+    for(const [tag,next] of changes){
+      shifts.set(tag,next);
+      tag.toggleAttribute('data-mil-shift',!!next);
+      tag.style.translate=next?'0 '+next+'%':'';
+    }
+  }
+  function onMotion(e){
+    if(e.target.closest?.(pitch+','+summary+',.ut-squad-overview'))scheduleLayout();
+  }
+  window.addEventListener('resize',scheduleLayout);
+  document.addEventListener('transitionend',onMotion,true);
+  document.addEventListener('animationend',onMotion,true);
   function queue(){
     if(stopped||timer||pending||document.hidden)return;
     timer=setTimeout(run,48);
@@ -242,6 +406,7 @@ dialog::backdrop{background:#061221dd}
       label(node,id,avg);
       if(market&&!cache.has(id)&&needed.size<120)needed.add(id);
     }
+    scheduleLayout();
     if(!needed.size||document.hidden)return;
     const platform=market;
     pending=true;
@@ -259,6 +424,7 @@ dialog::backdrop{background:#061221dd}
     queue();
   }
   const observer=new MutationObserver(records=>{
+    if(watched.size||document.querySelector(pitch+',.mil-card-tag[data-mil-shift]'))scheduleLayout();
     // EA can recycle a list row many times in one render pass.
     const changed=new Set();
     for(const record of records){
@@ -276,10 +442,14 @@ dialog::backdrop{background:#061221dd}
     }
     if(changed.size)queue();
   });
-  observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['data-mil-card']});
+  observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['data-mil-card','data-mil-player']});
   const refresh=setInterval(queue,30000);
   function stop(){
     stopped=true;clearInterval(refresh);clearTimeout(timer);observer.disconnect();
+    totals.remove();sizing.disconnect();resize.disconnect();positions.disconnect();watched.clear();cancelAnimationFrame(frame);
+    window.removeEventListener('resize',scheduleLayout);
+    document.removeEventListener('transitionend',onMotion,true);
+    document.removeEventListener('animationend',onMotion,true);
     document.removeEventListener('visibilitychange',queue);
   }
   document.addEventListener('visibilitychange',queue);
@@ -326,22 +496,25 @@ dialog::backdrop{background:#061221dd}
     if(!items.club.length&&!items.transfer.length)return;
     const host=document.createElement('div');
     host.dataset.milPackActions='';
-    host.style.cssText='display:block;position:sticky;top:0;z-index:3;flex:none;width:100%;box-sizing:border-box;padding:8px;background:#111b26;border-radius:10px;margin-bottom:6px';
+    host.style.cssText='display:block;position:sticky;top:0;z-index:3;flex:none;width:100%;box-sizing:border-box;padding:8px;background:#1b1123;border-radius:10px;margin-bottom:6px';
     const shadow=host.attachShadow({mode:'open'});
     shadow.innerHTML=`
       <style>
         div{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
         button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;
-          border:1px solid #90ffce66;border-radius:10px;padding:6px 10px;cursor:pointer;
-          font:700 13px/1.2 system-ui,sans-serif;background:#213747;color:#a6ffda}
-        #club{background:linear-gradient(110deg,#a8ffae,#70f5db);color:#082938}
-        b{border-radius:6px;font-size:12px;padding:2px 5px;background:#06142626;font-variant-numeric:tabular-nums}
+          border:1px solid #ffa57966;border-radius:10px;padding:6px 10px;cursor:pointer;
+          font:700 13px/1.2 system-ui,sans-serif;background:#3b263c;color:#ffc69d}
+        #club{background:linear-gradient(110deg,#ffd3a6,#ff915e);color:#281a30}
+        b{border-radius:6px;font-size:12px;padding:2px 5px;background:#100b1726;font-variant-numeric:tabular-nums}
         button:hover{filter:brightness(1.12)}button:active{transform:scale(.97)}
         button:focus-visible{outline:2px solid white;outline-offset:2px}
         button:disabled{opacity:.6;cursor:progress}button[hidden],output:empty{display:none}
         output{display:block;color:#ffda99;text-align:right;font:600 12px/1.4 system-ui;margin-top:5px}
         @media(prefers-reduced-motion:no-preference){button{transition:filter .15s,transform .15s}}
-      @media(prefers-reduced-motion:no-preference){
+
+:host-context([data-mil-quiet]) *,:host-context([data-mil-quiet]) *::before,:host-context([data-mil-quiet]) *::after{animation:none!important;transition:none!important;box-shadow:none!important;filter:none!important;text-shadow:none!important}
+:host-context([data-mil-quiet]) #club{background:#e1d7d4}:host-context([data-mil-quiet]) button{background:#28252e;border-color:#b3abb6;color:#f5efea}:host-context([data-mil-quiet]) #club{color:#211e23}
+@media(prefers-reduced-motion:no-preference){
  @keyframes revealMil{from{opacity:0;translate:0 7px}}
  @keyframes priceMil{from{opacity:.3;scale:.85}}
  .set,.card,.palette button,.row,#rows>*,.grid>*,#team li,dialog[open] dl>div{animation:revealMil .32s ease-out backwards}
@@ -408,15 +581,90 @@ dialog::backdrop{background:#061221dd}
       };
     }
     root.prepend(host);
-    panels.set(root,{host,controller,model,items});
+    panels.set(root,{host,controller,model,items,note});
 
   }
 
+  // EA reloads unassigned items after opening a pack. Match instance IDs, never player IDs.
+  const instanceId=item=>{
+    const id=String(item?.id);
+    return /^[1-9]\d*$/.test(id)&&Number.isSafeInteger(Number(id))?id:null;
+  };
+  let packIds=new Set(),generation=0,lastAction=-Infinity;
+  function trackPacks(){
+    const proto=typeof UTStoreItemPackEntity!=='undefined'&&UTStoreItemPackEntity.prototype;
+    if(!proto||typeof proto.open!=='function')return false;
+    const open=proto.open;
+    proto.open=function(...args){
+      const token=++generation;
+      packIds.clear();
+      const result=open.apply(this,args),owner={};
+      try{
+        result.observe(owner,(stream,reply)=>{
+          stream.unobserve(owner);
+          const items=reply?.response?.items;
+          if(token!==generation||!reply?.success||!Array.isArray(items))return;
+          packIds=new Set(items.map(instanceId).filter(Boolean));
+        });
+      }catch{}
+      return result;
+    };
+    return true;
+  }
+  function packSale(model){
+    if(!packIds.size)return;
+    const info=model.getDiscardableInfo();
+    const selected=[...info.items.entities,...info.duplicates.entities]
+      .filter(item=>packIds.has(instanceId(item)));
+    if(!selected.length||new Set(selected.map(instanceId)).size!==selected.length)return;
+    const coins=selected.reduce((sum,item)=>sum+item.discardValue,0);
+    if(!Number.isSafeInteger(coins)||coins<0)return;
+    return {selected,coins};
+  }
+  const visible=el=>el.getClientRects().length&&el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+  function shortcut(e){
+    if(!e.isTrusted||!e.code||e.repeat||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||
+      e.metaKey||e.shiftKey||document.hidden||performance.now()-lastAction<800)return;
+    const {milPackSell,milPackClub}=document.documentElement.dataset;
+    if(e.code!==milPackSell&&e.code!==milPackClub)return;
+    if(e.composedPath().some(el=>el.isContentEditable||el.matches?.('input,textarea,select,[role=textbox],[role=combobox],[role=searchbox],[role=spinbutton]')))return;
+    if(document.querySelector('[data-mil-page]')||[...document.querySelectorAll('dialog[open],[role=dialog],[aria-modal=true],.ut-click-shield-showing,.ut-sbc-submit')].some(visible))return;
+    const roots=[...document.querySelectorAll('[data-mil-unassigned]')].filter(visible);
+    if(roots.length!==1)return;
+    const root=roots[0],controller=controllers.get(root),view=controller?.getView(),model=controller?.viewmodel;
+    if(!model||view?.getRootElement()!==root||view.isInteractionEnabled?.()===false)return;
+    const r=root.getBoundingClientRect();
+    if(!root.contains(document.elementFromPoint(r.left+r.width/2,r.top+Math.min(r.height,innerHeight-r.top)/2)))return;
+    const sell=e.code===milPackSell;
+    const panel=panels.get(root);
+    const sale=sell&&packSale(model);
+    if(sell&&!sale){
+      if(panel)panel.note.textContent='Нет доступных предметов последнего пака для быстрой продажи.';
+      return;
+    }
+    if(!sell&&(!panel?.host.isConnected||panel.model!==model||!panel.items.club.length||
+       !same(panel.items.club,model.getMovableItems())))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(panel)panel.note.textContent='';
+    lastAction=performance.now();
+    // EA displays the sale confirmation and handles cancellation.
+    if(sell)controller.quickSell(sale.selected,sale.coins);
+    else controller.storeInClub();
+  }
+  const controllers=new WeakMap();
+  if(typeof window!=='undefined'){
+    window.addEventListener('keydown',shortcut,true);
+    if(!trackPacks()){
+      const retry=setInterval(()=>{if(trackPacks())clearInterval(retry)},1000);
+    }
+  }
   const panels=new WeakMap();
   const observers=new WeakMap();
   function watch(controller){
     const root=controller.getView()?.getRootElement();
     if(!root)return;
+    controllers.set(root,controller);
+    root.setAttribute?.('data-mil-unassigned','');
     const old=observers.get(controller);
     if(old?.root!==root&&typeof MutationObserver!=='undefined'){
       old?.observer.disconnect();
@@ -445,6 +693,11 @@ dialog::backdrop{background:#061221dd}
       if(original.milPackActions)continue;
       function wrapped(...args){
         if(name==='dealloc'){
+          const root=observers.get(this)?.root;
+          if(root&&controllers.get(root)===this){
+            controllers.delete(root);
+            root.removeAttribute('data-mil-unassigned');
+          }
           observers.get(this)?.observer.disconnect();
           observers.delete(this);
           return original.apply(this,args);

@@ -203,3 +203,16 @@ tbody tr:hover{background:#ffffff09}
  h1{width:min(77vw,77vh)}header .brand svg{width:35px}#menu.open{max-height:72dvh;overflow:auto}
 }
 @media(max-height:390px){#title{top:52%}.deck{bottom:0}.actions .pill{min-height:30px}.version{font-size:9px}.controls{gap:0}header .web{padding:6px 12px}#title p{margin:0 0 1vh}.controls .icon{width:29px;height:29px}.controls svg{width:16px}}
+#features.comparing .showcase{display:block;min-height:0;margin-top:22px}
+.comparing .copy{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.comparing :is(.index,#story h3,#story .tip){display:none}
+.comparing #story p{font-size:clamp(14px,1.3vw,17px);max-width:unset;margin:0;color:#e4cfda}
+.comparing .pager{margin:0 0 0 14px;gap:8px;flex-shrink:0}
+#example[data-name=compare]{width:100%;max-width:none;border-radius:20px}
+#example[data-name=compare] iframe{height:clamp(440px,57vh,680px)}
+@media(max-width:850px){
+ .switcher{display:grid;grid-template-columns:repeat(3,1fr);border-radius:24px;width:100%;gap:2px}
+ .switcher button{font-size:clamp(11px,3vw,14px);padding:10px 0}
+ .comparing .pager{display:none}
+ #example[data-name=compare] iframe{height:clamp(590px,80svh,740px)}
+}

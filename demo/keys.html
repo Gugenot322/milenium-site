@@ -2,26 +2,39 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: file: 'self'">
 <style>body{margin:0}*{scrollbar-width:thin;scrollbar-color:#58657d transparent}</style>
-<body><div hidden class="ut-tab-bar-view game-navigation"><nav class="ut-tab-bar"></nav></div><script>
+<body><div class="ut-tab-bar-view game-navigation" style="display:flex;height:100dvh"><nav hidden class="ut-tab-bar"></nav></div><script>
 
 let data={mileniumUI:{platform:'pc'}},change=()=>{};
 const chrome={storage:{local:{get:async()=>structuredClone(data),set:async o=>{
  Object.assign(data,o);if(o.mileniumUI)change({mileniumUI:{newValue:o.mileniumUI}},'local')
 }},onChanged:{addListener:fn=>change=fn}}};
 const milAccount={bind(){}};const milPrefs=(()=>{
-  const colors={'Мята':'#83ffca','Небо':'#70d6ff','Сирень':'#c4a4ff','Роза':'#ff9ecb','Персик':'#ffb780','Лайм':'#d0fa71'};
-  const defaults={fastPacks:false,concepts:false,platform:'',color:'Мята',solve:'KeyT',confirm:'KeyS'};
+  const colors={'Закат':'#ffa579','Мята':'#83ffca','Небо':'#70d6ff','Сирень':'#c4a4ff','Роза':'#ff9ecb','Персик':'#ffb780','Лайм':'#d0fa71'};
+  const defaults={wide:true,directSubmit:false,fastPacks:false,concepts:true,platform:'',color:'Закат',quiet:false,solve:'KeyT',confirm:'KeyS',packSell:'KeyZ',packClub:'KeyX'};
+  const keys=['solve','confirm','packSell','packClub'];
   const valid=code=>/^(Key[A-Z]|Digit[0-9])$/.test(code);
   const listeners=new Set();
   let current;
+  const accent=p=>p.quiet?'#e1d7d4':colors[p.color];
   function apply(value){
-    const prefs={...defaults,...value};
+    // Older versions persisted the former default even on unrelated preference edits.
+    const prefs={...defaults,...value,concepts:value?.autoConcepts!==false};
+    if(value?.color==='Мята'&&!value?.sunsetTheme)prefs.color='Закат';
+    prefs.quiet=prefs.quiet===true;
+    prefs.directSubmit=prefs.directSubmit===true;
+    if(typeof document!=='undefined'){
+      document.documentElement.toggleAttribute('data-mil-quiet',prefs.quiet);
+    }
     if(!['pc','console'].includes(prefs.platform))prefs.platform='';
     if(!Object.hasOwn(colors,prefs.color))prefs.color=defaults.color;
-    for(const key of ['solve','confirm'])if(prefs[key]!==''&&!valid(prefs[key]))prefs[key]='';
-    if(prefs.solve===prefs.confirm)prefs.confirm='';
+    // Preserve existing SBC bindings when adding pack shortcuts to an older profile.
+    const used=new Set();
+    for(const key of keys){
+      if(!valid(prefs[key])||used.has(prefs[key]))prefs[key]='';
+      else used.add(prefs[key]);
+    }
     current=prefs;
-    for(const fn of listeners)fn(prefs,colors[prefs.color]);
+    for(const fn of listeners)fn(prefs,accent(prefs));
   }
   chrome.storage.onChanged.addListener((changes,area)=>{
     if(area==='local'&&changes.mileniumUI)apply(changes.mileniumUI.newValue);
@@ -37,9 +50,13 @@ const milAccount={bind(){}};const milPrefs=(()=>{
     if(!current)apply(result.mileniumUI);
   }
   load();
-  return {colors,defaults,valid,get value(){return current},
-    watch(fn){listeners.add(fn);if(current)fn(current,colors[current.color])},
-    async save(changes){return chrome.storage.local.set({mileniumUI:{...current,...changes}})}};
+  return {colors,defaults,keys,valid,get value(){return current},
+    watch(fn){listeners.add(fn);if(current)fn(current,accent(current))},
+    async save(changes){
+      const next={...current,...changes,sunsetTheme:true};
+      next.autoConcepts=next.concepts;
+      return chrome.storage.local.set({mileniumUI:next});
+    }};
 })();
 if(location.protocol==='chrome-extension:'){
   milPrefs.watch((prefs,color)=>document.documentElement.style.setProperty('--mint',color));
@@ -50,8 +67,8 @@ const milMenu=(()=>{
   const tab=document.createElement('div'),panel=document.createElement('div');
   tab.style.cssText='display:block;flex:0 0 auto;min-width:0';
   const icon=`<svg viewBox="0 0 128 128" aria-hidden="true">
-    <defs><linearGradient id="logoGradient" x2="1" y2=".6"><stop stop-color="#f6ffdf"/><stop offset=".45" stop-color="var(--m)"/><stop offset="1" stop-color="#54dfff"/></linearGradient></defs>
-    <rect x="1" y="1" width="126" height="126" rx="30" fill="#0b182c" stroke="var(--m)" stroke-opacity=".4" stroke-width="2"/>
+    <defs><linearGradient id="logoGradient" x2="1" y2=".6"><stop stop-color="#fff5ee"/><stop offset=".45" stop-color="var(--m)"/><stop offset="1" stop-color="#ff744f"/></linearGradient></defs>
+    <rect x="1" y="1" width="126" height="126" rx="30" fill="#1b1123" stroke="var(--m)" stroke-opacity=".4" stroke-width="2"/>
     <path fill="url(#logoGradient)" d="M12 97 28 31H49L66 59 91 31H115L99 97H78L87 60 62 86 43 58 34 97Z M49 97l10-10 7 10-10 10Z"/>
   </svg>`;
   const rail=tab.attachShadow({mode:'open'}),root=panel.attachShadow({mode:'open'});
@@ -59,8 +76,10 @@ const milMenu=(()=>{
     button{display:grid;place-items:center;gap:3px;color:var(--m);font:650 13px/1.2 system-ui;background:none;border:0;padding:7px 0;width:100%;cursor:pointer;border-radius:12px}
     svg{width:29px;height:29px}button:hover,button:focus-visible{background:color-mix(in srgb,var(--m) 11%,transparent)}
     @media(max-width:680px){button{font-size:10px;height:60px}}
-  dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:none;max-height:none;box-shadow:none;border:0;border-radius:0}
-    #access,#done,#close,#refresh,#export,#news{display:none} @media(max-width:410px){dialog[open]{padding:12px} .palette{gap:4px} .palette button{width:26px;height:26px}}@media(prefers-reduced-motion:no-preference){
+    :host-context([data-mil-quiet]) svg path{fill:var(--m)}
+    :host-context([data-mil-quiet]) svg rect{fill:#201e24}
+    button[aria-current=page]{background:color-mix(in srgb,var(--m) 15%,transparent);box-shadow:inset 3px 0 var(--m)}
+  header,#safety,[data-go=safety],#news,#reset,nav hr,nav small,.banner,footer{display:none!important}@media(prefers-reduced-motion:no-preference){
  @keyframes revealMil{from{opacity:0;translate:0 7px}}
  @keyframes priceMil{from{opacity:.3;scale:.85}}
  .set,.card,.palette button,.row,#rows>*,.grid>*,#team li,dialog[open] dl>div{animation:revealMil .32s ease-out backwards}
@@ -71,35 +90,94 @@ const milMenu=(()=>{
  button:active{translate:0 1px}
  .mil-card-tag{animation:priceMil .28s ease-out}
 }
-</style><button aria-haspopup="dialog">${icon}Milenium</button>`;
+</style><button aria-current="false">${icon}Milenium</button>`;
   root.innerHTML=`<style>
     *{box-sizing:border-box}
-    dialog{width:min(416px,94vw);max-height:92dvh;overflow:auto;border:1px solid #ffffff24;background:radial-gradient(ellipse at 85% -25%,color-mix(in srgb,var(--m) 23%,transparent),transparent 49%),#101724;color:#f5f8ff;padding:22px;border-radius:23px;font:14px/1.4 system-ui;box-shadow:0 30px 110px #0009;color-scheme:dark}
-    dialog::backdrop{background:#030813a8;backdrop-filter:blur(6px)}
-    header,footer,.row,.palette{display:flex;align-items:center;justify-content:space-between;gap:10px}
-    header svg{width:50px;height:50px}header b{font:italic 900 26px/1 system-ui;letter-spacing:-1px}
-    header div{flex:1}small{display:block;color:#aab8cf;font-size:12px;margin-top:3px}
-    button{background:transparent;cursor:pointer;color:inherit;font:inherit;border:0;padding:0}
-    button:focus-visible{outline:2px solid white;outline-offset:3px}
-    #close{width:34px;height:34px;font-size:24px;border-radius:50%;background:#ffffff0d}
-    .switch{appearance:none;flex:none;width:44px;height:24px;padding:3px;border-radius:20px;background:#414e62;cursor:pointer}
-    .switch:before{display:block;content:'';width:18px;height:18px;background:white;border-radius:50%;transition:transform .18s}
-    .switch:checked{background:var(--m)}.switch:checked:before{background:#091725;transform:translateX(20px)}
-    .platform{display:flex;gap:4px;border-radius:12px;padding:4px;background:#090f1b}
-    .platform button{flex:1;padding:8px 0;font-weight:700;border-radius:9px;color:#b5c5dd}
-    .platform [aria-pressed=true]{background:var(--m);color:#091628}
-    h2{font-size:14px;margin:24px 0 12px}#tint{float:right;color:var(--m);font-weight:550}
-    .palette{padding:10px 12px;background:#ffffff08;border:1px solid #ffffff13;border-radius:15px}
-    .palette button{background:var(--swatch);width:32px;height:32px;border-radius:50%;color:#0e1926;font-weight:900;font-size:18px}
+    .page{--line:#fff1e51c;--muted:#cbbacb;--panel:#1a1122;--base:#0d0815;--control:#100b17;
+      inset:0;margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+      border:0;background:var(--base);color:#fff5ee;color-scheme:dark;font:15px/1.45 system-ui;text-align:left}
+    .page{display:flex;flex-direction:column}
+    :host{container-type:inline-size}
+    button,input,textarea{font:inherit;color:inherit}
+    button{cursor:pointer;background:none;padding:0;border:0;text-align:inherit}
+    button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--m);outline-offset:3px}
+    header,.logo,.row,summary,.palette,.platform,nav button,footer{display:flex;align-items:center;gap:14px}
+    header{padding:14px 4%;border-bottom:1px solid var(--line);justify-content:space-between}
+    .logo{font:italic 950 25px/1 system-ui;letter-spacing:-1px;gap:10px}
+    .logo svg{width:37px;height:37px}
+    #access{margin-left:auto;color:var(--m);font-weight:620;font-size:13px}
+    #done{font-weight:700;font-size:14px;color:#221321;border-radius:22px;background:var(--m);padding:11px 20px}
+    .layout{width:min(1260px,100%);margin:0 auto;min-height:0;flex:1;display:grid;grid-template-columns:235px minmax(0,1fr)}
+    nav{padding:36px 18px 24px;overflow:auto;border-right:1px solid var(--line)}
+    nav button{width:100%;padding:13px 15px;border-radius:13px;color:var(--muted);font-weight:570;gap:12px}
+    nav button:hover,.row button:hover{background:#ffffff0b}
+    nav button[aria-current=true]{background:color-mix(in srgb,var(--m) 12%,transparent);color:var(--m)}
+    nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+    nav small{display:block;font:700 11px system-ui;letter-spacing:1.6px;margin:12px 15px;color:#ae96ae}
+    nav hr{border:0;border-top:1px solid var(--line);margin:22px 14px}
+    main{min-width:0;padding:30px clamp(20px,4vw,60px) 65px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#61435e transparent}
+    .banner{isolation:isolate;position:relative;overflow:hidden;border-radius:22px;padding:32px;background:linear-gradient(112deg,#302039,#6a2947);border:1px solid #ffc8a92a}
+    .banner svg{position:absolute;inset:0 0 0 auto;height:100%;width:78%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 55%)}
+    h1,h2,p{margin:0}h1{font-size:clamp(30px,3vw,44px);line-height:1.15;letter-spacing:-1.7px;font-weight:720}
+    .banner p{margin-top:9px;color:#f6ddd7;font-size:14px}
+    h2{font-size:21px;letter-spacing:-.6px;margin:26px 0 12px}
+    section{scroll-margin:20px}
+    .box{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:0 22px}
+    .row,summary,footer{justify-content:space-between;font-weight:600;padding:16px 0}
+    .box>*+*{border-top:1px solid var(--line)}
+    small,output,.note{display:block;color:var(--muted);font-size:13px;font-weight:450;margin-top:3px}
+    .switch{appearance:none;flex:none;width:44px;height:24px;padding:3px;margin:0;border:0;border-radius:20px;background:#584758;cursor:pointer}
+    .switch:before{display:block;content:'';width:18px;height:18px;background:white;border-radius:50%}
+    .switch:checked{background:var(--m)}.switch:checked:before{background:#1b1123;transform:translateX(20px)}
+    .platform{gap:4px;padding:4px;border-radius:13px;background:var(--control)}
+    .platform button,.key{font-size:14px;font-weight:650;text-align:center;padding:8px 18px;border-radius:10px;color:var(--muted)}
+    .platform [aria-pressed=true]{background:var(--m);color:#1b1123}
+    summary{cursor:pointer;gap:9px}summary::-webkit-details-marker{display:none}
+    summary:after{content:"⌄";color:var(--m);line-height:1}
+    details[open] summary:after{rotate:180deg}
+    #tint:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--m);margin-right:7px}
+    #tint{margin-left:auto;color:var(--m);font-weight:550}
+    .palette{gap:10px;padding-bottom:18px}
+    .palette button{background:var(--swatch);width:32px;aspect-ratio:1;border-radius:50%;text-align:center;color:#1b1123;font-weight:900;font-size:17px}
     .palette [aria-pressed=true]:after{content:"✓"}
-    .row{padding:12px 0;border-top:1px solid #ffffff14;font-weight:600}
-    .row button{min-width:53px;padding:7px 10px;color:var(--m);background:#ffffff0a;border-radius:10px;border:1px solid #ffffff24;box-shadow:0 3px #070d18;font-weight:750}
-    .row button:hover,.row button.active{border-color:var(--m)}
-    output{color:#b4c3d9;display:block;font-size:12px;min-height:36px;margin-top:8px}
-    footer{margin-top:12px}#reset{color:#bfccdc;font-size:13px}#done{background:var(--m);color:#0e1926;font-weight:800;border-radius:12px;padding:10px 25px}
-    @media(prefers-reduced-motion:no-preference){dialog[open]{animation:enter .2s ease-out}button:hover{filter:brightness(1.12)}@keyframes enter{from{opacity:0;transform:translateY(8px)}}}
-  dialog[open]{min-height:100vh;margin:0;position:relative;width:100%;max-width:none;max-height:none;box-shadow:none;border:0;border-radius:0}
-    #access,#done,#close,#refresh,#export,#news{display:none} @media(max-width:410px){dialog[open]{padding:12px} .palette{gap:4px} .palette button{width:26px;height:26px}}@media(prefers-reduced-motion:no-preference){
+    .key{min-width:56px;color:var(--m);background:#ffffff09;border:1px solid #ffffff24}
+    .key.active{border-color:var(--m)}
+    output{padding:13px 0}
+    fieldset{margin:0;min-width:0}
+    .numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:18px 0;font-weight:600}
+    input[type=number],textarea{display:block;width:100%;padding:10px 12px;margin-top:7px;border-radius:10px;background:var(--control);border:1px solid #ffffff30;color:inherit}
+    textarea{resize:vertical;font-weight:450}
+    .block{display:block;padding:18px 0;font-weight:600}
+    #saveState{color:var(--m);font-size:13px}
+    footer{flex-wrap:wrap;font-size:13px;color:var(--muted)}
+    #reset{text-decoration:underline;text-underline-offset:3px}
+    [hidden]{display:none!important}
+    @media(prefers-reduced-motion:no-preference){
+      .switch:before{transition:transform .18s}
+      @keyframes dawn{from{opacity:.55;translate:0 6px}}
+      .page .banner svg{animation:dawn .55s ease-out}
+    }
+    :host-context([data-mil-quiet]) .page{--base:#121115;--panel:#1e1c21;--muted:#ccc7ca;--control:#151418}
+    :host-context([data-mil-quiet]) .banner{background:var(--panel)}
+    :host-context([data-mil-quiet]) .banner svg,:host-context([data-mil-quiet]) #colors{display:none}
+    :host-context([data-mil-quiet]) .logo path{fill:var(--m)}
+    :host-context([data-mil-quiet]) .switch:before{transition:none}
+    @container(max-width:850px){
+      .layout{display:flex;flex-direction:column}
+      nav{display:flex;gap:5px;flex:none;padding:9px 14px;border:0;border-bottom:1px solid var(--line);scrollbar-width:thin}
+      nav small,nav hr{display:none}nav button{white-space:nowrap;font-size:13px;width:auto;padding:9px 12px;gap:6px}
+      main{padding:16px 16px 44px}.banner{padding:24px}.box{padding:0 16px}
+    }
+    @container(max-width:550px){
+      header{padding:11px 14px;gap:8px}.logo{font-size:19px;gap:6px}.logo svg{height:28px;width:28px}
+      #access{font-size:11px;text-align:right}#done{font-size:12px;padding:9px 12px;white-space:nowrap}#done span{display:none}#done:before{content:"В игру"}
+      .banner{padding:20px}.banner p{max-width:62%;font-size:12px}.banner svg{width:100%;right:-75px;mask-image:linear-gradient(90deg,transparent 30%,#000 68%)}
+      .row,summary{font-size:14px;gap:8px}small,.numbers{font-size:12px}
+      .market{align-items:stretch;flex-direction:column}.platform button{flex:1}
+      .numbers{gap:10px}.palette{gap:5px}input[type=number]{padding:9px 6px}
+    }
+    @container(max-width:405px){.logo span{display:none}}
+  header,#safety,[data-go=safety],#news,#reset,nav hr,nav small,.banner,footer{display:none!important}@media(prefers-reduced-motion:no-preference){
  @keyframes revealMil{from{opacity:0;translate:0 7px}}
  @keyframes priceMil{from{opacity:.3;scale:.85}}
  .set,.card,.palette button,.row,#rows>*,.grid>*,#team li,dialog[open] dl>div{animation:revealMil .32s ease-out backwards}
@@ -110,36 +188,81 @@ const milMenu=(()=>{
  button:active{translate:0 1px}
  .mil-card-tag{animation:priceMil .28s ease-out}
 }
-</style><dialog aria-label="Настройки Milenium">
-    <header>${icon}<div><b>Milenium</b><small>Настройки</small></div><button id="close" aria-label="Закрыть">×</button></header>
-    <button id="access" style="width:100%;margin-top:16px;background:#ffffff0b;border-radius:12px;padding:12px;color:var(--m);font-weight:700">Milenium Premium</button>
-    <label class="row"><span>Быстрые паки<small>Пропускать анимацию, если все игроки ниже 86</small></span><input class="switch" type="checkbox" role="switch" id="fastPacks"></label>
-    <label class="row"><span>Концепты в СБЧ<small>Если не хватает игроков. Покупка вручную</small></span><input class="switch" type="checkbox" role="switch" id="concepts"></label>
-    <h2>Платформа · FUT.GG</h2>
-    <div class="platform"><button data-market="pc">ПК</button><button data-market="console">Консоль</button></div>
-    <h2><span id="tint"></span>Цвет меню</h2><div class="palette"></div>
-    <h2>Горячие клавиши</h2>
-    <div class="row"><div>Собрать состав<small>Solve на поле СБЧ</small></div><button id="solve" aria-label="Изменить клавишу сборки"></button></div>
-    <div class="row"><div>Подтвердить отправку<small>Только в окне подтверждения EA</small></div><button id="confirm" aria-label="Изменить клавишу отправки"></button></div>
-    <output aria-live="polite"></output>
-    <button id="news" class="row" style="width:100%;color:var(--m)">Что нового и последние СБЧ ↗</button>
-    <footer><button id="reset">Сбросить настройки</button><button id="done">Готово</button></footer>
-  </dialog>`;
-  const $=s=>root.querySelector(s),dialog=$('dialog'),hint=$('output'),keys=['solve','confirm'];
+</style><div class="page" role="region" aria-label="Настройки Milenium">
+    <header><div class="logo">${icon}<span>Milenium</span></div><button id="access">Milenium Premium</button><button id="done" aria-label="Вернуться в игру"><span>Вернуться в игру</span></button></header>
+    <div class="layout"><nav aria-label="Разделы настроек">
+      <small>НАСТРОЙКИ</small>
+      <button data-go="general"><svg viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h11m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>Основные</button>
+      <button data-go="safety"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z M8 12l3 3 5-6"/></svg>Защита игроков</button>
+      <button data-go="appearance"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18A9 9 0 0 0 12 3" fill="currentColor"/></svg>Оформление</button>
+      <button data-go="shortcuts"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h1m4 0h1m4 0h1M8 15h8"/></svg>Горячие клавиши</button>
+      <hr><small>ИНСТРУМЕНТЫ</small>
+      <button id="mil-profit" hidden><svg viewBox="0 0 24 24"><path d="M3 3v18h18M6 15l5-6 4 3 6-7"/></svg>Профит ↗</button>
+      <button id="news"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h7M7 17h5"/></svg>Новости СБЧ ↗</button>
+    </nav>
+    <main>
+      <div class="banner">
+        <svg viewBox="0 0 640 160" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#411935"/><stop offset=".62" stop-color="#f27247"/><stop offset=".68" stop-color="#ffac69"/><stop offset="1" stop-color="#441630"/></linearGradient>
+          <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff5ce"/><stop offset="1" stop-color="#ffbd75"/></linearGradient></defs>
+          <path fill="url(#sky)" d="M0 0H640V160H0Z"/><circle cx="485" cy="93" r="52" fill="url(#sun)"/>
+          <path fill="#8f3942" d="M0 108 270 87 310 96 367 89 450 107 520 105 600 78 640 87V160H0Z"/>
+          <path fill="#502139" d="M0 120 210 68 315 102 365 98 432 120 530 111 640 78V160H0Z"/>
+          <path fill="#281329" d="M0 110 275 87 454 144 530 131 586 102 640 98V160H0Z"/>
+        </svg>
+        <h1>Настройки</h1><p>Изменения действуют только в примере</p>
+      </div>
+      <section id="general"><h2>Основные</h2><div class="box">
+        <div class="row market"><span>Платформа<small>Рынок для цен FUT.GG</small></span><div class="platform"><button data-market="pc">ПК</button><button data-market="console">Консоль</button></div></div>
+        <label class="row"><span>Быстрые паки<small>Пропускать анимацию, если все игроки ниже 86</small></span><input class="switch" type="checkbox" role="switch" id="fastPacks"></label>
+        <label class="row"><span>Концепты в СБЧ<small>Добрать недостающих или весь состав</small></span><input class="switch" type="checkbox" role="switch" id="concepts"></label>
+      </div></section>
+      <section id="safety"><h2>Защита игроков</h2><fieldset class="box" disabled>
+        <div class="numbers">
+          <label>Рейтинг до<input type="number" id="cap" required min="75" max="99"></label>
+          <label>TOTW до<input type="number" id="totwCap" min="45" max="99"></label>
+          <label>Цена до, монет<input id="limit" type="number" min="1" placeholder="Без лимита"><small>С лимитом пропускаются карты без цены</small></label>
+          <label>Мин. редких<input type="number" id="rare" required min="0" max="11"><small>Для ручного подбора золотых карт</small></label>
+        </div>
+        <label class="row"><span>Сначала дубликаты<small>Использовать хранилище СБЧ</small></span><input class="switch" id="storage" type="checkbox"></label>
+        <label class="row">TOTW по требованию<input class="switch" id="totw" type="checkbox"></label>
+        <label class="row">Только непродаваемые<input class="switch" id="only" type="checkbox"></label>
+        <label class="row" id="preferRow">Сначала непродаваемые<input class="switch" id="prefer" type="checkbox"></label>
+        <label class="row"><span>Защищать все сохранённые составы<small>Активный состав защищён всегда</small></span><input class="switch" id="allSquads" type="checkbox"></label>
+        <label class="block">Чёрный список<textarea rows="2" id="blocked" placeholder="Фамилии через запятую, как в игре"></textarea></label>
+      </fieldset><div id="saveState" role="status"></div></section>
+      <section id="appearance"><h2>Оформление</h2><div class="box">
+        <label class="row"><span>Wide Mode<small>Широкая главная и быстрый переход к режимам игры</small></span><input class="switch" type="checkbox" role="switch" id="wide"></label>
+        <label class="row"><span>Спокойный режим<small>Без заставки, бликов и анимаций Milenium</small></span><input class="switch" type="checkbox" role="switch" id="quiet"></label>
+        <details id="colors"><summary>Цвет меню<span id="tint"></span></summary><div class="palette"></div></details>
+      </div></section>
+      <section id="shortcuts"><h2>Горячие клавиши</h2><div class="box">
+        <div class="row"><div>Собрать состав<small>Solve на поле СБЧ</small></div><button class="key" id="solve" aria-label="Изменить клавишу сборки"></button></div>
+        <div class="row"><div>Отправить СБЧ<small>Подтвердить обмен в окне EA</small></div><button class="key" id="confirm" aria-label="Изменить клавишу отправки"></button></div>
+        <label class="row"><span>Отправлять прямо с поля<small>Клавиша отправки сразу обменивает игроков без запроса Milenium. Обмен необратим. Если EA покажет предупреждение, проверь список перед повторным нажатием.</small></span><input class="switch" type="checkbox" role="switch" id="directSubmit"></label>
+        <div class="row"><div>Быстрая продажа пака<small>Только предметы последнего пака. Сумму покажет EA перед подтверждением.</small></div><button class="key" id="packSell" aria-label="Изменить клавишу быстрой продажи пака"></button></div>
+        <div class="row"><div>Сохранить всё в клуб<small>Все подходящие предметы из списка нераспределённых</small></div><button class="key" id="packClub" aria-label="Изменить клавишу сохранения в клуб"></button></div>
+        <output aria-live="polite"></output>
+      </div></section>
+      <footer><button id="reset">Сбросить оформление и клавиши</button><span>Защита игроков сохранится</span></footer>
+    </main></div>
+  </div>`;
+  const $=s=>root.querySelector(s),hint=$('output'),keys=milPrefs.keys;
   milAccount.bind($('#access'));
   let editing,nav;
   const display=code=>code?code.slice(-1):'Выкл.';
   function render(){
     const prefs=milPrefs.value;
     if(!prefs)return;
-    for(const id of ['fastPacks','concepts'])$('#'+id).checked=prefs[id]===true;
+    for(const id of ['fastPacks','concepts','quiet','wide','directSubmit'])$('#'+id).checked=prefs[id]===true;
     for(const key of keys){
       const b=$('#'+key);
       b.classList.toggle('active',key===editing);
       b.textContent=key===editing?'…':display(prefs[key]);
     }
-    hint.textContent=editing?'Нажми букву или цифру. Backspace отключает клавишу, Esc отменяет выбор.':'Нажми на клавишу, чтобы изменить её. Настройки действуют в примере.';
+    hint.textContent=editing?'Нажми букву или цифру. Backspace отключает клавишу, Esc отменяет выбор.':'Нажми на клавишу, чтобы изменить её. Настройки сохраняются автоматически.';
     for(const b of root.querySelectorAll('[data-market]'))b.setAttribute('aria-pressed',String(b.dataset.market===prefs.platform));
+    if(prefs.quiet)$('#colors').open=false;
     $('#tint').textContent=prefs.color;
     for(const b of root.querySelectorAll('.palette button'))b.setAttribute('aria-pressed',String(b.title===prefs.color));
   }
@@ -152,18 +275,102 @@ const milMenu=(()=>{
   for(const [name,color] of Object.entries(milPrefs.colors)){
     const b=document.createElement('button');
     b.title=name;b.setAttribute('aria-label',name);b.style.setProperty('--swatch',color);
-    b.onclick=()=>save({color:name});
+    b.onclick=()=>{save({color:name});$('#colors').open=false};
     $('.palette').append(b);
   }
   for(const key of keys)$('#'+key).onclick=()=>{editing=key;render()};
-  for(const id of ['fastPacks','concepts'])$('#'+id).onchange=e=>save({[id]:e.target.checked});
-  $('#news').onclick=()=>{dialog.close();document.dispatchEvent(new Event('mil-show-news'))};
-  $('#reset').onclick=()=>save(milPrefs.defaults);
-  $('#close').onclick=$('#done').onclick=()=>dialog.close();
-  dialog.onclose=()=>{editing=null;render()};
-  rail.querySelector('button').onclick=()=>{render();dialog.open=true};
+  for(const id of ['fastPacks','concepts','quiet','wide','directSubmit'])$('#'+id).onchange=e=>save({[id]:e.target.checked});
+  const main=$('main'),links=[...root.querySelectorAll('[data-go]')];
+  function mark(id){
+    for(const link of links)link.setAttribute('aria-current',String(link.dataset.go===id));
+  }
+  for(const link of links)link.onclick=()=>{
+    const section=$('#'+link.dataset.go);
+    main.scrollTop=link===links[0]?0:main.scrollTop+section.getBoundingClientRect().top-main.getBoundingClientRect().top-18;
+    mark(link.dataset.go);
+  };
+  main.addEventListener('scroll',()=>{
+    const top=main.getBoundingClientRect().top;
+    const active=links.filter(link=>$('#'+link.dataset.go).getBoundingClientRect().top<=top+32).pop();
+    if(main.scrollTop+main.clientHeight<main.scrollHeight-2)mark((active||links[0]).dataset.go);
+    else if(!['appearance','shortcuts'].includes($('nav [aria-current=true]')?.dataset.go))mark('shortcuts');
+  });
+  const fields=[...root.querySelectorAll('fieldset input,fieldset textarea')];
+  const status=$('#saveState');
+  let loadId=0,pending=Promise.resolve();
+  function dependencies(){
+    $('#totwCap').disabled=!$('#totw').checked;
+    $('#totwCap').placeholder=$('#cap').value||'Общий';
+    $('#preferRow').hidden=$('#only').checked;
+  }
+  async function protection(patch){
+    const answer=await chrome.runtime.sendMessage({type:'protection',patch});
+    if(!answer?.options)throw Error(answer?.error||'Обнови вкладку Web App.');
+    return answer.options;
+  }
+  async function loadProtection(){
+    const id=++loadId;
+    $('fieldset').disabled=true;
+    status.textContent='Загружаю настройки…';
+    try{
+      await pending;
+      const options=await protection(null);
+      if(id!==loadId)return;
+      for(const field of fields)field[field.type==='checkbox'?'checked':'value']=options[field.id];
+      $('fieldset').disabled=false;
+      dependencies();
+      status.textContent='';
+    }catch{if(id===loadId)status.textContent='Не удалось загрузить защиту. Закрой и открой настройки снова.'}
+  }
+  for(const field of fields)field.onchange=()=>{
+    dependencies();
+    if(!field.checkValidity()){field.reportValidity();status.textContent='Проверь значение. Изменение не сохранено.';return}
+    const value=field.type==='checkbox'?field.checked:field.value;
+    status.textContent='Сохраняю…';
+    pending=pending.then(()=>protection({[field.id]:value})).then(()=>{status.textContent='Защита сохранена'})
+      .catch(()=>{status.textContent='Не удалось сохранить. Проверь настройки и повтори.'});
+  };
+  // The Milenium tab shares EA's navigation rail and replaces only the active page.
+  const railButton=rail.querySelector('button');
+  const shellStyle=document.createElement('style');
+  shellStyle.textContent=`
+    .ut-tab-bar-view.game-navigation:has(>[data-mil-page]) > :not(.ut-tab-bar,[data-mil-page]){display:none!important}
+    .ut-tab-bar-view.game-navigation > [data-mil-page]{flex:1 1 0!important;min-width:0;min-height:0;align-self:stretch;overflow:hidden!important}
+    .ut-tab-bar-view.game-navigation:has(>[data-mil-page]) > .ut-tab-bar{flex-shrink:0}
+  `;
+  document.head.append(shellStyle);
+  panel.dataset.milPage='';
+  function close(){
+    if(!panel.parentElement)return;
+    root.activeElement?.blur();
+    panel.remove();
+    railButton.setAttribute('aria-current','false');
+    editing=null;
+    loadId++;
+    render();
+  }
+  function open(){
+    mount();
+    if(!nav?.isConnected||panel.isConnected)return;
+    nav.before(panel);
+    railButton.setAttribute('aria-current','page');
+    render();main.scrollTop=0;mark('general');
+    $('#colors').open=true;
+  }
+  function nativeTab(e){
+    const path=e.composedPath();
+    if(panel.isConnected&&path.includes(nav)&&!path.includes(tab)&&path.some(el=>el.matches?.('.ut-tab-bar-item,button,a,[role=tab]')))close();
+  }
+  document.addEventListener('pointerdown',nativeTab,true);
+  document.addEventListener('click',nativeTab,true);
+  $('#news').onclick=()=>{close();document.dispatchEvent(new Event('mil-show-news'))};
+  $('#reset').onclick=()=>{const {color,quiet,wide,solve,confirm,directSubmit,packSell,packClub}=milPrefs.defaults;save({color,quiet,wide,solve,confirm,directSubmit,packSell,packClub})};
+  $('#done').onclick=close;
+  railButton.onclick=()=>panel.isConnected?close():open();
   window.addEventListener('keydown',e=>{
-    if(!dialog.open||milAccount.visible)return;
+    if(!panel.isConnected||milAccount.visible)return;
+    if(!editing&&e.key==='Escape'){e.preventDefault();close();railButton.focus();return}
+    if(!editing&&e.composedPath().includes(nav))return;
     e.stopImmediatePropagation();
     if(!editing)return;
     if(e.code==='Tab'){editing=null;render();return}
@@ -179,26 +386,44 @@ const milMenu=(()=>{
   },true);
   function paint(prefs,color){
     for(const el of [tab,panel])el.style.setProperty('--m',color);
-    if(nav)nav.style.backgroundColor='color-mix(in srgb, '+color+' 8%, #0c1220)';
+    if(nav)nav.style.backgroundColor=prefs.quiet?'#1b1123':'color-mix(in srgb, '+color+' 8%, #120c1b)';
     render();
   }
   milPrefs.watch(paint);
+  milPrefs.watch(p=>document.documentElement.toggleAttribute('data-mil-wide',p.wide!==false));
+  milPrefs.watch(p=>{
+    document.documentElement.dataset.milPackSell=p.packSell;
+    document.documentElement.dataset.milPackClub=p.packClub;
+  });
   milPrefs.watch(p=>document.documentElement.toggleAttribute('data-mil-fast',p.fastPacks===true));
   function mount(){
     const next=document.querySelector('.ut-tab-bar-view.game-navigation nav.ut-tab-bar');
+    if(panel.parentElement&&(!panel.isConnected||next!==nav||next?.parentElement!==panel.parentElement))close();
     if(!next||!milPrefs.value||tab.parentNode===next)return;
     nav=next;
     nav.style.overflowY='auto';
     nav.style.scrollbarWidth='thin';
     nav.append(tab);
-    if(!panel.isConnected)document.body.append(panel);
-    paint(milPrefs.value,milPrefs.colors[milPrefs.value.color]);
+
+    paint(milPrefs.value,milPrefs.value.quiet?'#e1d7d4':milPrefs.colors[milPrefs.value.color]);
   }
   // Another extension can also try to own the last navigation slot.
   let frame=0;
   new MutationObserver(()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;mount()})}).observe(document.body,{childList:true,subtree:true});
-  milPrefs.watch(mount);milPrefs.watch(()=>{if(!dialog.open)rail.querySelector("button").click()});
-  return {open(){if(!panel.isConnected)document.body.append(panel);render();dialog.open=true}};
+  milPrefs.watch(mount);milPrefs.watch(()=>{if(!panel.isConnected)open()});
+  return {
+    icon,
+    bindProfit(show){
+      const entry=$('#mil-profit');
+      entry.hidden=false;
+      entry.onclick=e=>{
+        if(!e.isTrusted)return;
+        close();
+        show();
+      };
+    },
+    open
+  };
 })();
 
 </script></body></html>
