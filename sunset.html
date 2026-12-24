@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#110a1b">
+<meta name="description" content="Milenium для FC 27 Web App. Собирай СБЧ из карт клуба, управляй паками и отслеживай прибыль от трансферов.">
+<title>Milenium — Закат · FC 27 Web App</title>
+<link rel="icon" href="m.svg">
+<link rel="stylesheet" href="sunset.css?trading1">
+<script>if(location.search.includes('still'))document.documentElement.classList.add('still')</script>
+<style>
+header .brand{display:flex;align-items:center;gap:10px;font-size:13px;color:#ffe4d1}
+header .brand:hover{color:white}
+@media(max-width:960px){header .brand{gap:7px;font-size:12px}header .brand svg{width:34px}}
+@media(min-width:851px) and (max-width:1000px){#menu{gap:18px;font-size:13px}.web{padding:11px 15px}}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><defs>
+<path id="letter" d="M12 97 28 31H49L66 59 91 31H115L99 97H78L87 60 62 86 43 58 34 97Z M49 97 59 87 66 97 56 107Z"/>
+<symbol id="chrome" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M3 5.7A11 11 0 0 1 22 7H12A5 5 0 0 0 7 12.5ZM22.5 8.5A11 11 0 0 1 12 23L17 14.3A5.4 5.4 0 0 0 16 8.5ZM10.3 22.8A11 11 0 0 1 2.1 7.3L7.4 15A5.6 5.6 0 0 0 13.7 17Z"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5H19V18"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12H21M13 4L21 12L13 20"/></symbol>
+<linearGradient id="cream" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffe4d1"/></linearGradient>
+</defs></svg>
+<header>
+<a href="./" class="brand" aria-label="На стадион Milenium"><svg viewBox="9 28 109 83"><use href="#letter"/></svg>Стадион</a>
+<nav id="menu" aria-label="Навигация">
+<a class="active" href="#home">Главная</a>
+<a href="#features">Возможности</a>
+<a href="#premium">Premium</a>
+<a href="#install">Установка</a>
+<a href="#club">Клуб</a>
+<a href="#account">Кабинет</a>
+</nav>
+<a href="https://www.ea.com/ea-sports-fc/ultimate-team/web-app/" class="web glass" target="_blank" rel="noopener">Web App <svg class="line"><use href="#external"/></svg></a>
+<button id="burger" aria-controls="menu" aria-expanded="false" aria-label="Меню"><i></i><i></i></button>
+</header>
+<main>
+<section id="home" class="opening" aria-label="Главная">
+<div id="sky"><canvas id="sunset"></canvas><canvas id="mark"></canvas><div class="veil"></div></div>
+
+<div id="title">
+<h1 aria-label="Milenium">
+<svg viewBox="0 0 799 96" fill="url(#cream)" aria-hidden="true">
+<defs><path id="cap" d="M0 92V4H32L58 53 84 4H116V92H90V39L65 86H50L26 39V92Z"/></defs>
+<g transform="translate(21 0) skewX(-12)">
+<use href="#cap"/><path d="M136 4H163V92H136Z"/><path d="M184 4H211V70H264V92H184Z"/>
+<path d="M281 4H367V24H307V38H360V57H307V72H367V92H281Z"/>
+<path d="M387 4H415L461 56V4H487V92H459L413 40V92H387Z"/>
+<path d="M508 4H535V92H508Z"/><path d="M556 4H583V58Q583 72 598 72H615Q630 72 630 58V4H657V59Q657 92 619 92H594Q556 92 556 59Z"/>
+<use href="#cap" x="677"/>
+</g></svg>
+</h1>
+<p>Расширение для FC 27 Web App</p>
+<div class="actions">
+<a class="primary pill download" href="Milenium-0.36.0.zip" download><svg class="chrome"><use href="#chrome"/></svg>Установить</a>
+<a href="#features" class="pill glass">Возможности <svg class="line down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></a>
+</div></div>
+<div class="deck">
+<button class="version" data-modal="updates" aria-label="Что нового в версии 0.36.0"><i></i> V 0.36.0</button>
+<div class="controls">
+<button class="icon" id="rings" aria-pressed="true" aria-label="Орбита функций" title="Скрыть орбиту"><svg class="line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-30 12 12)"/></svg></button>
+<button class="icon" id="pause" aria-label="Приостановить анимацию" title="Приостановить анимацию" aria-pressed="false"><svg class="line" viewBox="0 0 24 24"><path class="off" d="M8 5V19M16 5V19"/><path class="on" d="M6 4L19 12 6 20Z"/></svg></button>
+<button class="icon" id="replay" aria-label="Повторить заставку" title="Повторить заставку"><svg class="line" viewBox="0 0 24 24"><path d="M4 10A8.4 8.4 0 1 1 5 17M4 4v6h6"/></svg></button>
+<button id="sound" class="icon glass" aria-label="Включить звук заставки" aria-pressed="false" title="Заставка со звуком"><svg class="line" viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path class="off" d="M17 10L22 15M22 10L17 15"/><path class="on" d="M17 8q4 4 0 8M20 5q6 7 0 14"/></svg></button>
+</div></div>
+<audio id="theme" preload="none" src="phonk.m4a"></audio>
+</section>
+<section id="features" class="chapter" aria-label="Возможности">
+  <div class="section-top">
+    <h2>Возможности</h2>
+    <div class="switcher" role="group" aria-label="Примеры функций">
+      <button data-demo="compare" aria-pressed="true">Было / Стало</button>
+      <button data-demo="walkout" aria-pressed="false">Пак 90+</button>
+      <button data-demo="trading" aria-pressed="false">Трейдинг</button>
+      <button data-demo="cards" aria-pressed="false">Цены и паки</button>
+      <button data-demo="solve" aria-pressed="false">СБЧ</button>
+      <button data-demo="profit" aria-pressed="false">Профит</button>
+      <button data-demo="gallery" aria-pressed="false">Gallery</button>
+      <button data-demo="keys" aria-pressed="false">Настройки</button>
+    </div>
+  </div>
+  <div class="showcase">
+    <div class="copy">
+      <div class="index"><span id="current">01</span><i></i>08</div>
+      <div aria-live="polite" id="story"></div>
+      <div class="pager">
+        <button class="glass icon" id="back" aria-label="Предыдущая функция"><svg class="line"><use href="#arrow"/></svg></button>
+        <button class="glass icon" id="next" aria-label="Следующая функция"><svg class="line"><use href="#arrow"/></svg></button>
+      </div>
+    </div>
+    <div class="preview">
+      <div id="example"></div>
+      <div class="caption"><span>Демо на тестовых данных</span><button id="restart">Начать заново ↻</button></div>
+    </div>
+  </div>
+</section>
+<section id="premium" class="chapter" aria-label="Premium">
+  <div class="plans">
+    <div>
+      <div class="eyebrow">Лимит сборок СБЧ</div>
+      <h2>Free <em>или</em><br> Premium</h2>
+    </div>
+    <div class="limits">
+      <div><h3>Free <span>10 в день</span></h3>
+      <p>Лимит обновляется в полночь по местному времени. Учитываются успешные сборки. Примеры и предпросмотр бесплатны.</p></div>
+      <div><h3>Premium <span>Без лимита</span></h3>
+      <p>Доступ на 7, 30 или 90 дней. Продажи пока закрыты. Если у тебя есть код, нажми на свой тариф в окне Milenium и выбери «Ввести промокод».</p></div>
+    </div>
+  </div>
+</section>
+<section id="install" class="chapter" aria-label="Установка">
+  <div class="setup">
+    <div>
+      <div class="eyebrow">Chrome на компьютере</div>
+      <h2>Установка</h2>
+      <a class="primary pill download" href="Milenium-0.36.0.zip" download><svg class="chrome"><use href="#chrome"/></svg>Скачать 0.36.0</a>
+      <button class="link" data-modal="updates">Что нового в версии?</button>
+    </div>
+    <ol>
+      <li><h3>Распакуй архив</h3><p>Сохрани папку <code>extension</code> там, где она останется после установки.</p></li>
+      <li><h3>Открой расширения Chrome</h3><p>Вставь адрес в строку браузера и включи режим разработчика.</p><button id="address" title="Скопировать адрес"><code>chrome://extensions</code><svg class="line" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H3V3H15V5"/></svg></button><span id="copied" role="status"></span></li>
+      <li><h3>Загрузи Milenium</h3><p>Нажми «Загрузить распакованное расширение» и выбери папку <code>extension</code>. Открой <a class="link" href="https://www.ea.com/ea-sports-fc/ultimate-team/web-app/" target="_blank" rel="noopener">FC 27 Web App ↗</a> или обнови вкладку.</p></li>
+    </ol>
+  </div>
+  <details><summary>Как обновиться и сохранить историю?</summary><p>Замени файлы в той же папке расширения. На странице chrome://extensions нажми ↻ у Milenium, затем обнови Web App. Разреши уведомления Chrome, если хочешь следить за ценами. Удаление расширения стирает локальную историю, сохранённые поиски и активацию Premium.</p></details>
+  <details><summary>Что делать при ошибке 403 на Mac?</summary><p>Запусти <strong>Milenium-Prices.command</strong> из архива и оставь окно Терминала открытым. Помощник загружает общие таблицы FUT.GG для расширения. Ему нужны Python 3 и curl. Чтобы остановить помощник, нажми Ctrl+C в Терминале.</p></details>
+  <details><summary>Где найти награды за жетоны?</summary><p>Открой «Магазин жетонов» в меню Milenium. Выбери событие, тип награды и бюджет. Каталог показывает предложения FUT.GG. Обменяй жетоны в самой игре.</p></details>
+  <details><summary>Как настроить уведомления о цене?</summary><p>В меню Milenium открой «Поиски и цены», введи фамилию или ID версии, выбери карту и рынок, укажи максимальную цену и нажми «Сохранить». Пока Chrome работает и компьютер не спит, расширение проверяет цены каждые пять минут. Проверь разрешения на уведомления в Chrome и системе.</p></details>
+  <details><summary>Как купить игроков с поля?</summary><p>В СБЧ нажми «Найти лоты EA». Для каждой версии Milenium показывает самый дешёвый подходящий лот с первой страницы. Сверь число найденных карт и сумму. Каждая подтверждённая покупка тратит монеты текущего аккаунта EA. Забери карту из целей трансферов и замени концепт вручную.</p><p>Покупку пока проверили только на тестовых лотах. Если EA не подтвердила сделку, проверь баланс и цели трансферов перед повторной попыткой.</p></details>
+</section>
+<section id="account" class="chapter profile">
+  <div class="section-top"><h2>Кабинет</h2><a href="#club" class="pill glass">Мой клуб →</a></div>
+  <div class="plans">
+    <div><div class="eyebrow">Профиль Chrome</div><h3 id="tier">Мой тариф</h3><p id="expiry">Открой Milenium в Chrome и нажми «Кабинет и история активаций». Там можно ввести код и проверить срок Premium.</p>
+    <a class="link" href="#install">Установка расширения ↗</a></div>
+    <div><h3>История активаций</h3><p>Чтобы просмотреть историю на сайте, выбери файл Milenium-account.json из кабинета расширения.</p>
+    <label class="upload">Выбрать историю<input type="file" accept=".json" id="historyFile"></label>
+    <div id="activations" role="status"></div></div>
+  </div>
+  <p class="private">Промокоды вводятся только в расширении. Файлы открываются локально, без отправки на сервер.</p>
+</section>
+<section id="club" class="chapter profile">
+  <div class="section-top"><h2>Мой клуб</h2><a href="#account" class="glass pill">Кабинет →</a></div>
+  <div id="clubIntro"><p>В Web App открой Gallery, синхронизируй клуб и нажми «Выгрузить клуб». Выбери здесь файл Milenium-club.json.</p></div>
+  <div class="filebar"><label class="upload">Загрузить клуб<input type="file" accept=".json" id="clubFile"></label>
+  <button id="sampleClub" class="link">Посмотреть пример</button><span id="origin" role="status"></span></div>
+  <div id="report" hidden>
+    <div id="numbers"></div>
+    <div class="filebar"><input id="filter" type="search" placeholder="Игрок, клуб, лига" aria-label="Поиск"><select aria-label="Показать карты" id="trade"><option value="">Все карты</option><option value="yes">Продаваемые</option><option value="no">Непродаваемые</option></select></div>
+    <div class="roster"><table><thead><tr></tr></thead><tbody></tbody></table></div>
+    <div class="filebar"><button class="glass icon" id="prev" aria-label="Назад">←</button><span id="page"></span><button class="glass icon" id="more" aria-label="Вперёд">→</button></div>
+  </div>
+  <p class="private">В таблице одна карта каждой версии. Данные остаются в этой вкладке до её обновления.</p>
+</section>
+<footer>
+  <a href="#home" class="brand" aria-label="Milenium, наверх"><svg viewBox="9 28 109 83"><use href="#letter"/></svg></a>
+  <a href="privacy.html">Конфиденциальность</a>
+  <a href="#home">Главная ↑</a>
+</footer>
+<dialog id="updates" aria-labelledby="changes"><button class="icon" aria-label="Закрыть">×</button>
+<h2 id="changes">Версия 0.36.0</h2>
+<p>В новой теме «Туманный Альбион» над ночным стадионом стелется туман, а в свете прожекторов виден дождь. Тема включена по умолчанию.</p>
+<p>В разделе «Оформление» можно вернуть «Закат» и выбрать цвет для каждой темы. Чтобы отключить заставку и анимацию, включи спокойный режим.</p>
+<p>Исправили потерю сделок в «Профите» при обновлении длинного списка продаж.</p>
+<a class="pill primary" href="Milenium-0.36.0.zip" download>Скачать 0.36.0</a>
+</dialog>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="profile.js?v=0360"></script>
+<script src="site.js?v=0360"></script>
+<script src="orbit.js"></script>
+<script src="scene.js"></script>
+</body></html>
