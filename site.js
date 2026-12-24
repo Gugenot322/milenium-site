@@ -10,7 +10,9 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open')){toggle(false);burger.focus()}});
   const chapters=[...document.querySelectorAll('main>section')];
   function route(){
-    const next=chapters.find(el=>'#'+el.id===location.hash)||$('#home');
+    const pack=location.hash==='#walkout';
+    const next=pack?$('#features'):chapters.find(el=>'#'+el.id===location.hash)||$('#home');
+    if(pack)show(tabs.findIndex(tab=>tab.dataset.demo==='walkout'));
     const home=next.id==='home';
     document.body.classList.toggle('inside',!home);
     for(const section of chapters)section.hidden=section!==next;
@@ -18,6 +20,8 @@
       a.classList.toggle('active',a.hash==='#'+next.id);
       if(a.classList.contains('active'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
     }
+    if(next.id!=='features'&&$('#example').dataset.name==='walkout')$('#example').replaceChildren();
+    if(next.id==='features'&&!pack&&$('#example').dataset.name==='walkout'&&!$('#example iframe'))show(0);
     scrollTo({top:0,behavior:'instant'});
     if(home)window.paintScene?.();
   }
@@ -32,6 +36,7 @@
   };
   const features=[
     ['Состав до обмена','Потяни разделитель и сравни пустое поле с собранным составом. В списке видны цены игроков и общая стоимость.',''],
+    ['А где выход игрока?', 'Открываешь пак в вебке, выбиваешь топовую карту и жалеешь, что пропустил анимацию?', 'С Milenium у паков с игроком 90+ своя заставка. Попробуй угадать игрока по нации, позиции и лиге. Карту увидишь только внутри пака.'],
     ['Цена над каждой картой','В составе, СБЧ и открытом паке сразу видно, сколько стоит игрок. Milenium берёт оценку FUT.GG для выбранной платформы и версии карты.','Нажми на игрока, чтобы сравнить цены на ПК и консоли. Перенеси две карты в список продаж, отправь оставшуюся в клуб и открой следующий пак.'],
     ['Состав из клуба','Milenium подбирает игроков под условия СБЧ. В настройках защиты можно исключить дорогие карты и целые составы.','Задай предел рейтинга и нажми Solve. В примере нужно собрать семь золотых игроков. Попробуй отключить дубликаты.'],
     ['Прибыль по сделкам','Смотри, сколько карт куплено и продано. Прибыль учитывает цену покупки и комиссию 5%.','Выбери период и переключи график с количества на прибыль. В разделе «Продажи» можно исправить цену покупки.'],
@@ -45,6 +50,8 @@
     tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));
     $('#features').classList.toggle('comparing',tabs[selected].dataset.demo==='compare');
     const tab=tabs[selected],name=tab.dataset.demo;
+    if(name==='walkout'&&location.hash==='#features')history.replaceState(null,'','#walkout');
+    if(name!=='walkout'&&location.hash==='#walkout'&&$('#example').dataset.name==='walkout')history.replaceState(null,'','#features');
     $('#current').textContent='0'+(selected+1);
     const [title,copy,tip]=features[selected];
     $('#story').innerHTML='<h3>'+title+'</h3><p>'+copy+'</p><p class="tip">'+tip+'</p>';

@@ -216,3 +216,10 @@ tbody tr:hover{background:#ffffff09}
  .comparing .pager{display:none}
  #example[data-name=compare] iframe{height:clamp(590px,80svh,740px)}
 }
+#example[data-name=walkout] iframe{height:clamp(420px,60svh,560px)}
+@media(max-width:850px){
+ .switcher{grid-template-columns:repeat(12,minmax(0,1fr))}
+ .switcher button{grid-column:span 3}
+ .switcher button:nth-child(-n+3){grid-column:span 4}
+ #example[data-name=walkout] iframe{height:clamp(380px,58svh,480px)}
+}
