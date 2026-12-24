@@ -17,11 +17,11 @@
  }
  file('#historyFile','account','#activations',data=>{
    if(!Array.isArray(data.activations)||data.activations.length>5000||data.until!==0&&!valid(data.until)||
-     !data.activations.every(a=>valid(a.at)&&valid(a.until)&&[7,30,90].includes(a.days)))throw Error();
-   $('#tier').textContent=data.until>Date.now()?'Premium':'Free';
-   $('#expiry').textContent=(data.until?'Срок Premium до '+date(data.until)+'. ':'')+'По выгрузке от '+date(data.at);
+     !data.activations.every(a=>valid(a.at)&&(a.lifetime===true&&a.days===0&&a.until===0||valid(a.until)&&[7,30,90].includes(a.days))))throw Error();
+   $('#tier').textContent=data.lifetime===true||data.until>Date.now()?'Premium':'Free';
+   $('#expiry').textContent=(data.lifetime===true?'Бессрочно. ':data.until?'Срок Premium до '+date(data.until)+'. ':'')+'По выгрузке от '+date(data.at);
    const log=$('#activations');log.replaceChildren();
-   for(const a of data.activations.reverse())log.append(node('article',date(a.at)+' · +'+a.days+' дн. · до '+date(a.until)));
+   for(const a of data.activations.reverse())log.append(node('article',a.lifetime===true?date(a.at)+' · Бессрочно':date(a.at)+' · +'+a.days+' дн. · до '+date(a.until)));
    if(Number.isInteger(data.prior)&&data.prior>0)log.append(node('article','До версии 0.19 · '+data.prior+' активаций без даты'));
    if(!log.childElementCount)log.textContent='История пуста';
  });

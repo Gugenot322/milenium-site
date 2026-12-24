@@ -49,11 +49,11 @@
 </h1>
 <p>Расширение для FC 27 Web App</p>
 <div class="actions">
-<a class="primary pill download" href="Milenium-0.34.0.zip" download><svg class="chrome"><use href="#chrome"/></svg>Установить</a>
+<a class="primary pill download" href="Milenium-0.35.0.zip" download><svg class="chrome"><use href="#chrome"/></svg>Установить</a>
 <a href="#features" class="pill glass">Возможности <svg class="line down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></a>
 </div></div>
 <div class="deck">
-<button class="version" data-modal="updates" aria-label="Что нового в версии 0.34.0"><i></i> V 0.34.0</button>
+<button class="version" data-modal="updates" aria-label="Что нового в версии 0.35.0"><i></i> V 0.35.0</button>
 <div class="controls">
 <button class="icon" id="rings" aria-pressed="true" aria-label="Орбита функций" title="Скрыть орбиту"><svg class="line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-30 12 12)"/></svg></button>
 <button class="icon" id="pause" aria-label="Приостановить анимацию" title="Приостановить анимацию" aria-pressed="false"><svg class="line" viewBox="0 0 24 24"><path class="off" d="M8 5V19M16 5V19"/><path class="on" d="M6 4L19 12 6 20Z"/></svg></button>
@@ -110,7 +110,7 @@
     <div>
       <div class="eyebrow">Chrome на компьютере</div>
       <h2>Установка</h2>
-      <a class="primary pill download" href="Milenium-0.34.0.zip" download><svg class="chrome"><use href="#chrome"/></svg>Скачать 0.34.0</a>
+      <a class="primary pill download" href="Milenium-0.35.0.zip" download><svg class="chrome"><use href="#chrome"/></svg>Скачать 0.35.0</a>
       <button class="link" data-modal="updates">Что нового в версии?</button>
     </div>
     <ol>
@@ -121,6 +121,7 @@
   </div>
   <details><summary>Как обновиться и сохранить историю?</summary><p>Замени файлы в той же папке расширения. На странице chrome://extensions нажми ↻ у Milenium, затем обнови Web App. Разреши уведомления Chrome, если хочешь следить за ценами. Удаление расширения стирает локальную историю, сохранённые поиски и активацию Premium.</p></details>
   <details><summary>Что делать при ошибке 403 на Mac?</summary><p>Запусти <strong>Milenium-Prices.command</strong> из архива и оставь окно Терминала открытым. Помощник загружает общие таблицы FUT.GG для расширения. Ему нужны Python 3 и curl. Чтобы остановить помощник, нажми Ctrl+C в Терминале.</p></details>
+  <details><summary>Где найти награды за жетоны?</summary><p>Открой «Магазин жетонов» в меню Milenium. Выбери событие, тип награды и бюджет. Каталог показывает предложения FUT.GG. Обменяй жетоны в самой игре.</p></details>
   <details><summary>Как настроить уведомления о цене?</summary><p>В меню Milenium открой «Поиски и цены», введи фамилию или ID версии, выбери карту и рынок, укажи максимальную цену и нажми «Сохранить». Пока Chrome работает и компьютер не спит, расширение проверяет цены каждые пять минут. Проверь разрешения на уведомления в Chrome и системе.</p></details>
   <details><summary>Как купить игроков с поля?</summary><p>В СБЧ нажми «Найти лоты EA». Для каждой версии Milenium показывает самый дешёвый подходящий лот с первой страницы. Сверь число найденных карт и сумму. Каждая подтверждённая покупка тратит монеты текущего аккаунта EA. Забери карту из целей трансферов и замени концепт вручную.</p><p>Покупку пока проверили только на тестовых лотах. Если EA не подтвердила сделку, проверь баланс и цели трансферов перед повторной попыткой.</p></details>
 </section>
@@ -154,16 +155,16 @@
   <a href="#home">Главная ↑</a>
 </footer>
 <dialog id="updates" aria-labelledby="changes"><button class="icon" aria-label="Закрыть">×</button>
-<h2 id="changes">Версия 0.34.0</h2>
-<p><strong>Покупка с поля.</strong> Нажми «Найти лоты EA» в СБЧ с концептами. Сначала увидишь сумму по найденным лотам, затем сможешь подтвердить каждую покупку отдельно.</p>
-<p><strong>Поиски и цены.</strong> Сохрани до 50 карт и задай для каждой свой порог. Chrome уведомит, когда цена попадёт в твой бюджет.</p>
-<p><strong>Цены на Mac.</strong> Если FUT.GG возвращает ошибку 403, запусти помощник из архива. Инструкция есть в разделе «Установка».</p>
-<p><strong>СБЧ лиг.</strong> Solve подбирает игроков по каждой лиге и сохраняет расставленные концепты при включённом поиске концептов.</p>
-<a class="pill primary" href="Milenium-0.34.0.zip" download>Скачать 0.34.0</a>
+<h2 id="changes">Версия 0.35.0</h2>
+<p><strong>Новости и жетоны.</strong> На главной в Wide Mode появились новости Ultimate Team, FUT.GG и ссылка на обновления. В меню Milenium можно сравнить награды за жетоны.</p>
+<p><strong>Навигация.</strong> Переключай вкладки EA цифрами 1–9. Чтобы сразу попадать к наборам, включи «Сразу к наборам» в основных настройках.</p>
+<p><strong>Трейдинг и СБЧ.</strong> Цена выбранной карты стала верхней границей поиска. Обновили ценники, список продаж и поиск лотов для концептов.</p>
+<p><strong>Голоса FUTBIN.</strong> Если разбивка голосов недоступна, на карточке СБЧ виден общий счётчик с датой или прочерк.</p>
+<a class="pill primary" href="Milenium-0.35.0.zip" download>Скачать 0.35.0</a>
 </dialog>
 </main>
 <script src="vendor/three.min.js"></script>
-<script src="profile.js"></script>
+<script src="profile.js?v=0350"></script>
 <script src="site.js?trading1"></script>
 <script src="orbit.js"></script>
 <script src="scene.js"></script>
