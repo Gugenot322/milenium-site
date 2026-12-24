@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Трейдинг · Milenium</title>
+<style>
+*{box-sizing:border-box}
+body{--accent:#ffad82;--ink:#28162a;margin:0;background:radial-gradient(ellipse at 90% 0,#45203d,transparent 58%),#1c1426;color:#fff4ec;font:500 14px/1.35 system-ui;font-variant-numeric:tabular-nums;min-height:100vh;padding:clamp(12px,4vw,24px)}
+body.console{--accent:#9eead9}
+header,nav,.line,.row,.price,.end{display:flex;align-items:center;justify-content:space-between;gap:6px}
+h1{font-size:clamp(17px,5vw,25px);letter-spacing:-.04em;margin:0}
+nav{padding:4px;gap:2px;background:#110d1f99;border-radius:22px}
+button{color:#e8dbe5;font:650 14px system-ui;cursor:pointer;background:transparent;border:none;border-radius:16px;padding:8px 13px}
+button:hover{background:#ffffff15}
+button:focus-visible{outline:2px solid white;outline-offset:2px}
+button[aria-pressed=true]{color:var(--ink);background:var(--accent)}
+#ratings{display:grid;grid-template-columns:repeat(5,1fr) 1.6fr;gap:5px;margin:20px 0}
+#ratings button{padding:9px 0;border-radius:10px;border:1px solid #ffffff26}
+.line,footer,.end{color:#ccbacb;font-size:13px}
+#category{font-weight:650;color:#ffefe0}
+.price{justify-content:flex-start;gap:10px;margin:6px 0 0}
+strong{font-size:clamp(28px,7vw,37px);letter-spacing:-.045em;line-height:1.15}
+strong:after{content:' мон.';font-size:15px;letter-spacing:0;font-weight:600}
+#delta{font-size:13px;color:#ffe1c9}
+#plot{position:relative;margin:14px 0 18px;height:176px;touch-action:pan-y}
+svg{display:block;width:100%;height:100%;overflow:visible}
+#markers{position:absolute;inset:0 0 0 48px;display:grid;grid-template-columns:repeat(5,1fr)}
+#markers button{position:relative;font-size:12px;padding:0 0 3px;border-radius:6px;display:flex;flex-direction:column;justify-content:end;align-items:center;font-weight:500;color:#d4c3d4}
+#markers [aria-pressed=true]{background:transparent;color:var(--accent);font-weight:800}
+#markers button:before{content:'';position:absolute;top:var(--y);left:50%;width:7px;height:7px;border-radius:50%;background:#23172a;border:2px solid var(--accent);transform:translate(-50%,-50%)}
+#markers button[aria-pressed=true]:before{background:var(--accent);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 18%,transparent);border-color:#fff}
+#markers button:hover{background:#ffffff09}
+.end{margin-bottom:8px}
+.row{background:#ffffff09;padding:10px 12px;border-radius:12px;margin:5px 0;gap:10px}
+.row span{display:grid;place-items:center;min-width:31px;height:31px;background:linear-gradient(145deg,#ffe6aa,#dca15c);color:#322121;border-radius:6px 6px 12px 12px;font-weight:800}
+.totw .row span{background:#12101b;color:#ffcf80;border:1px solid #dca15c}
+.row b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row em{color:var(--accent);font-style:normal;font-weight:700}
+footer{font-size:12px;margin-top:16px;text-align:center}
+@media(max-width:365px){button{padding:7px 9px;font-size:12px}#ratings{gap:3px}#markers button{font-size:10px}.line,.end,#delta{font-size:11px}.row{font-size:13px;padding:9px 8px}#ratings{margin:15px 0}.price{gap:6px}.row em{font-size:12px}}
+</style>
+<body>
+<header><h1>Трейдинг</h1><nav aria-label="Рынок"><button data-p="pc">ПК</button><button data-p="console">Консоль</button></nav></header>
+<div id="ratings" role="group" aria-label="Рейтинг фодера или информы"></div>
+<div class="line"><span id="category"></span><span id="stamp"></span></div>
+<div class="price" aria-live="polite"><strong></strong><span id="delta"></span></div>
+<div id="plot"><svg aria-hidden="true"></svg><div id="markers" role="group" aria-label="Цены по снимкам рынка"></div></div>
+<div class="end"><span>Дешёвые карты</span><span id="market"></span></div>
+<div id="cards"></div>
+<footer>Архив FUT.GG · 23–24 декабря 2026 · МСК</footer>
+<script>
+const data={"pc": [[1798046659000, [["Fern\u00e1ndez", 86, 3500], ["Fabi\u00e1n Ruiz", 86, 3800]], [["Saka", 87, 4100], ["Salah", 87, 5000]], [["B\u00fchl", 88, 7900], ["Rice", 88, 8000]], [["Messi", 89, 12000], ["Donnarumma", 89, 12000]], [["Aitana Bonmat\u00ed", 90, 17500], ["Shaw", 90, 17500]], [["\u0160kriniar", 84, 14000], ["Lepaul", 84, 14250]]], [1798116858000, [["Fern\u00e1ndez", 86, 2500], ["Heaps", 86, 2700]], [["Saka", 87, 3700], ["Harder", 87, 3700]], [["Oblak", 88, 5500], ["Rice", 88, 6600]], [["Bruno Fernandes", 89, 10000], ["Donnarumma", 89, 10250]], [["Olise", 90, 14000], ["Shaw", 90, 14500]], [["Samu", 83, 13000], ["Lepaul", 84, 13750]]], [1798118537000, [["Caicedo", 86, 2600], ["Carnesecchi", 86, 2800]], [["Tah", 87, 3500], ["Saka", 87, 3500]], [["Wilson", 88, 1700], ["Oblak", 88, 6700]], [["Mariona", 89, 9800], ["Gabriel", 89, 10000]], [["Pedri", 90, 10250], ["Shaw", 90, 15000]], [["Nagida", 82, 13500], ["Gakpo", 86, 13750]]], [1798118838000, [["McCabe", 86, 2700], ["Carnesecchi", 86, 2900]], [["Saka", 87, 3900], ["Marquinhos", 87, 4000]], [["D\u00edaz", 88, 6800], ["Kimmich", 88, 7000]], [["Chawinga", 89, 9900], ["Gabriel", 89, 10000]], [["Bellingham", 90, 15250], ["Olise", 90, 16000]], [["Claude-Maurice", 82, 11250], ["Fujino", 85, 12000]]], [1798120884000, [["Cucurella", 86, 2100], ["McTominay", 86, 2500]], [["Schlotterbeck", 87, 3200], ["Marquinhos", 87, 3900]], [["Kimmich", 88, 6000], ["Hasegawa", 88, 6600]], [["Gabriel", 89, 10000], ["Messi", 89, 10750]], [["Pedri", 90, 15000], ["Courtois", 90, 15500]], [["Qui\u00f1ones", 86, 12500], ["Kochorashvili", 82, 13250]]]], "console": [[1798046659000, [["Pau Cubars\u00ed", 86, 3000], ["de Jong", 86, 3500]], [["Musiala", 87, 4900], ["Miedema", 87, 5000]], [["Jo\u00e3o Neves", 88, 7400], ["David Raya", 88, 8000]], [["Mariona", 89, 12000], ["Bruno Fernandes", 89, 12500]], [["Shaw", 90, 18500], ["Courtois", 90, 19500]], [["Zalazar", 85, 11500], ["Fern\u00e1ndez", 82, 11750]]], [1798117097000, [["Fabi\u00e1n Ruiz", 86, 1500], ["Pau Cubars\u00ed", 86, 2400]], [["Harder", 87, 2300], ["Saka", 87, 3500]], [["Kimmich", 88, 5100], ["Rice", 88, 5700]], [["Gabriel", 89, 9500], ["Messi", 89, 10250]], [["Olise", 90, 16000], ["Aitana Bonmat\u00ed", 90, 16250]], [["Nkunku", 85, 11500], ["Claude-Maurice", 82, 11750]]], [1798118427000, [["Fern\u00e1ndez", 86, 1500], ["Fabi\u00e1n Ruiz", 86, 2500]], [["Tah", 87, 3500], ["Marquinhos", 87, 3700]], [["D\u00edaz", 88, 5000], ["Mapi Le\u00f3n", 88, 5500]], [["Messi", 89, 10000], ["Chawinga", 89, 10500]], [["Pedri", 90, 15750], ["Aitana Bonmat\u00ed", 90, 16750]], [["N\u00fa\u00f1ez", 85, 11500], ["Fujino", 85, 12000]]], [1798118780000, [["Bastoni", 86, 2500], ["Cucurella", 86, 2500]], [["Salma Paralluelo", 87, 750], ["Lavelle", 87, 3500]], [["Kimmich", 88, 6000], ["Rice", 88, 6000]], [["Gabriel", 89, 9500], ["Messi", 89, 10000]], [["Aitana Bonmat\u00ed", 90, 17000], ["Olise", 90, 17000]], [["Nkunku", 85, 11750], ["Fujino", 85, 12000]]], [1798120883000, [["Fabi\u00e1n Ruiz", 86, 1700], ["McCabe", 86, 2500]], [["Irene Paredes", 87, 3500], ["Hemp", 87, 3500]], [["Hasegawa", 88, 6000], ["Kimmich", 88, 6300]], [["Bruno Fernandes", 89, 10500], ["Chawinga", 89, 10750]], [["Aitana Bonmat\u00ed", 90, 16500], ["Olise", 90, 17000]], [["Fujino", 85, 11750], ["Nkunku", 85, 12000]]]]};
+const $=q=>document.querySelector(q),labels=['86','87','88','89','90','TOTW'];
+const coins=v=>v.toLocaleString('ru-RU');
+const fmt=(ms,options)=>new Date(ms).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',...options});
+const day=t=>fmt(t,{day:'2-digit',month:'2-digit'}),time=t=>fmt(t,{hour:'2-digit',minute:'2-digit'});
+let market='pc',col=3,at=data.pc.length-1;
+function toggle(group,key){
+ for(const [i,b] of [...document.querySelectorAll(group)].entries())b.setAttribute('aria-pressed',String(i===key));
+}
+for(const btn of document.querySelectorAll('[data-p]'))btn.onclick=()=>{market=btn.dataset.p;render()};
+labels.forEach((value,i)=>{
+ const b=document.createElement('button');b.textContent=value;
+ b.setAttribute('aria-label',i===5?'Информы TOTW':'Рейтинг '+value);
+ b.onclick=()=>{col=i+1;render()};$('#ratings').append(b);
+});
+data.pc.forEach((_,i)=>{
+ const b=document.createElement('button');
+ b.onclick=()=>{at=i;render()};
+ b.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();at=Math.max(0,Math.min(data.pc.length-1,i+(e.key==='ArrowRight'?1:-1)));
+  render();$('#markers').children[at].focus({preventScroll:true});
+ };
+ $('#markers').append(b);
+});
+function render(){
+ const series=data[market],values=series.map(s=>s[col][0][2]),row=series[at];
+ const diff=100*(values[at]/values[0]-1);
+ document.body.classList.toggle('console',market==='console');
+ document.body.classList.toggle('totw',col===6);
+ toggle('nav button',market==='pc'?0:1);toggle('#ratings button',col-1);toggle('#markers button',at);
+ $('#category').textContent=col===6?'Информы · TOTW':'Фодер · '+labels[col-1];
+ $('#stamp').textContent=day(row[0])+' · '+time(row[0])+' МСК';
+ $('strong').textContent=coins(values[at]);
+ $('#delta').textContent=at?(diff>0?'+':'')+diff.toFixed(1).replace('.',',')+'% с начала':'Первый снимок';
+ $('#market').textContent=market==='pc'?'ПК':'Консоль';
+ const svg=$('svg'),w=svg.clientWidth;
+ const hi=Math.max(...values),lo=Math.min(...values),x=i=>48+(w-48)*(i+.5)/values.length;
+ const y=v=>hi===lo?70:12+114*(hi-v)/(hi-lo);
+ const line=values.map((v,i)=>x(i)+','+y(v)).join(' ');
+ const grid=[hi,Math.round((hi+lo)/2),lo].map(v=>`<text fill="#c7b5ca" font-size="11" y="${y(v)+4}">${coins(v)}</text><path d="M47 ${y(v)}H${w}" stroke="#ffffff22" stroke-dasharray="3 4"/>`).join('');
+ svg.innerHTML=`<defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+ ${grid}<polygon points="${x(0)},140 ${line} ${x(values.length-1)},140" fill="url(#wash)"/>
+ <polyline points="${line}" stroke="var(--accent)" fill="none" stroke-width="2.6" stroke-linejoin="round"/>
+ <path d="M${x(at)} ${y(values[at])+8}V140" stroke="var(--accent)" opacity=".55" stroke-dasharray="3 3"/>`;
+ series.forEach(([t],i)=>{
+  const b=$('#markers').children[i];
+  b.style.setProperty('--y',y(values[i])+'px');
+  b.innerHTML=day(t)+'<br>'+time(t);
+  b.title=day(t)+' в '+time(t)+' · '+coins(values[i])+' мон.';
+  b.setAttribute('aria-label',b.title);
+ });
+ $('#cards').replaceChildren(...row[col].map(([name,rating,price])=>{
+  const card=document.createElement('div');card.className='row';
+  card.innerHTML='<span></span><b></b><em></em>';
+  card.children[0].textContent=rating;card.children[1].textContent=name;card.children[2].textContent=coins(price)+' мон.';
+  return card;
+ }));
+}
+new ResizeObserver(render).observe($('#plot'));render();
+</script></body></html>

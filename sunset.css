@@ -220,6 +220,12 @@ tbody tr:hover{background:#ffffff09}
 @media(max-width:850px){
  .switcher{grid-template-columns:repeat(12,minmax(0,1fr))}
  .switcher button{grid-column:span 3}
- .switcher button:nth-child(-n+3){grid-column:span 4}
+ .switcher button{font-size:clamp(10px,2.85vw,14px)}
  #example[data-name=walkout] iframe{height:clamp(380px,58svh,480px)}
 }
+
+#example[data-name=trading] iframe{height:606px}
+@media(max-width:850px){
+ .switcher button:first-child,.switcher button[data-demo=cards]{white-space:normal;line-height:1.2}
+}
+@media(max-width:400px){#example[data-name=trading] iframe{height:570px}}
