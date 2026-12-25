@@ -55,11 +55,11 @@ header .brand:hover{color:white}
 </h1>
 <p>Расширение для FC 27 Web App</p>
 <div class="actions">
-<a class="primary pill download" href="Milenium-0.36.0.zip" download><svg class="chrome"><use href="#chrome"/></svg>Установить</a>
+<a class="primary pill download" href="Milenium-0.57.0.zip" download><svg class="chrome"><use href="#chrome"/></svg>Установить</a>
 <a href="#features" class="pill glass">Возможности <svg class="line down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></a>
 </div></div>
 <div class="deck">
-<button class="version" data-modal="updates" aria-label="Что нового в версии 0.36.0"><i></i> V 0.36.0</button>
+<button class="version" data-modal="updates" aria-label="Что нового в версии 0.57.0"><i></i> V 0.57.0</button>
 <div class="controls">
 <button class="icon" id="rings" aria-pressed="true" aria-label="Орбита функций" title="Скрыть орбиту"><svg class="line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-30 12 12)"/></svg></button>
 <button class="icon" id="pause" aria-label="Приостановить анимацию" title="Приостановить анимацию" aria-pressed="false"><svg class="line" viewBox="0 0 24 24"><path class="off" d="M8 5V19M16 5V19"/><path class="on" d="M6 4L19 12 6 20Z"/></svg></button>
@@ -116,7 +116,7 @@ header .brand:hover{color:white}
     <div>
       <div class="eyebrow">Chrome на компьютере</div>
       <h2>Установка</h2>
-      <a class="primary pill download" href="Milenium-0.36.0.zip" download><svg class="chrome"><use href="#chrome"/></svg>Скачать 0.36.0</a>
+      <a class="primary pill download" href="Milenium-0.57.0.zip" download><svg class="chrome"><use href="#chrome"/></svg>Скачать 0.57.0</a>
       <button class="link" data-modal="updates">Что нового в версии?</button>
     </div>
     <ol>
@@ -126,7 +126,8 @@ header .brand:hover{color:white}
     </ol>
   </div>
   <details><summary>Как обновиться и сохранить историю?</summary><p>Замени файлы в той же папке расширения. На странице chrome://extensions нажми ↻ у Milenium, затем обнови Web App. Разреши уведомления Chrome, если хочешь следить за ценами. Удаление расширения стирает локальную историю, сохранённые поиски и активацию Premium.</p></details>
-  <details><summary>Что делать при ошибке 403 на Mac?</summary><p>Запусти <strong>Milenium-Prices.command</strong> из архива и оставь окно Терминала открытым. Помощник загружает общие таблицы FUT.GG для расширения. Ему нужны Python 3 и curl. Чтобы остановить помощник, нажми Ctrl+C в Терминале.</p></details>
+  <details><summary>Как запустить сканер без помощника?</summary><p>В «Основных» выбери ПК или консоль. Открой «Сканер лотов» → «Весь рынок». Если FUT.GG вернул 403, нажми «Сканировать EA». При доступной таблице выбери «Сканировать только EA». На Mac и Windows нужен Chrome с активной вкладкой Web App.</p><p>Подтверди число проходов. За проход сканер читает первую страницу выдачи и отдельно проверяет до девяти версий. Сигнал возможен при двух активных лотах одной версии и положительной разнице после комиссии 5%. Охват выборочный, продажа по второй цене не гарантирована.</p><p>Кнопка «Стоп» останавливает следующие запросы. Отправленный запрос отозвать нельзя. Автоматизация может привести к ограничениям со стороны EA.</p></details>
+  <details><summary>Для чего нужен Milenium-Prices.command?</summary><p>Это дополнительный помощник для общих таблиц FUT.GG на Mac. Если Chrome не получает котировки, запусти файл из архива и оставь Терминал открытым. Нужны Python 3 и curl. Для остановки нажми Ctrl+C.</p></details>
   <details><summary>Где найти награды за жетоны?</summary><p>Открой «Магазин жетонов» в меню Milenium. Выбери событие, тип награды и бюджет. Каталог показывает предложения FUT.GG. Обменяй жетоны в самой игре.</p></details>
   <details><summary>Как настроить уведомления о цене?</summary><p>В меню Milenium открой «Поиски и цены», введи фамилию или ID версии, выбери карту и рынок, укажи максимальную цену и нажми «Сохранить». Пока Chrome работает и компьютер не спит, расширение проверяет цены каждые пять минут. Проверь разрешения на уведомления в Chrome и системе.</p></details>
   <details><summary>Как купить игроков с поля?</summary><p>В СБЧ нажми «Найти лоты EA». Для каждой версии Milenium показывает самый дешёвый подходящий лот с первой страницы. Сверь число найденных карт и сумму. Каждая подтверждённая покупка тратит монеты текущего аккаунта EA. Забери карту из целей трансферов и замени концепт вручную.</p><p>Покупку пока проверили только на тестовых лотах. Если EA не подтвердила сделку, проверь баланс и цели трансферов перед повторной попыткой.</p></details>
@@ -161,16 +162,16 @@ header .brand:hover{color:white}
   <a href="#home">Главная ↑</a>
 </footer>
 <dialog id="updates" aria-labelledby="changes"><button class="icon" aria-label="Закрыть">×</button>
-<h2 id="changes">Версия 0.36.0</h2>
-<p>В новой теме «Туманный Альбион» над ночным стадионом стелется туман, а в свете прожекторов виден дождь. Тема включена по умолчанию.</p>
-<p>В разделе «Оформление» можно вернуть «Закат» и выбрать цвет для каждой темы. Чтобы отключить заставку и анимацию, включи спокойный режим.</p>
-<p>Исправили потерю сделок в «Профите» при обновлении длинного списка продаж.</p>
-<a class="pill primary" href="Milenium-0.36.0.zip" download>Скачать 0.36.0</a>
+<h2 id="changes">Версия 0.57.0</h2>
+<p>Сканер лотов работает без помощника на Mac и Windows. В разделе «Весь рынок» можно выбрать текущую выдачу EA или отбор по таблице FUT.GG.</p>
+<p>Во время проверки видны номер прохода, счётчик запросов и время ожидания. Закрой панель, чтобы продолжить в игре. Кнопка «Стоп» останется на экране.</p>
+<p>В расширении появились тема Eshario, карточки точных версий, планы СБЧ и журнал трансферов. В «Основных» можно отключить повторные предупреждения. Серии и сделки по-прежнему требуют подтверждения.</p>
+<a class="pill primary" href="Milenium-0.57.0.zip" download>Скачать 0.57.0</a>
 </dialog>
 </main>
 <script src="vendor/three.min.js"></script>
-<script src="profile.js?v=0360"></script>
-<script src="site.js?v=0360"></script>
+<script src="profile.js?v=0570"></script>
+<script src="site.js?v=0570"></script>
 <script src="orbit.js"></script>
 <script src="scene.js"></script>
 </body></html>
