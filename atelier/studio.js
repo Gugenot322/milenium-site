@@ -203,11 +203,15 @@
     $('#list-title').textContent=cfg.name+' · '+cfg.tools.length;
     $('#upcoming').textContent=chapters[(active+1)%total].name;
     list.replaceChildren();
-    cfg.tools.forEach(([title,desc],k)=>{
+    cfg.tools.forEach(([title,desc,route],k)=>{
       const row=make('details','tool'),summary=make('summary','');
       row.id='item-'+cfg.key+'-'+k;
       summary.innerHTML='<span class="mil-label">'+pad(k+1)+'</span><span>'+title+'</span><svg aria-hidden="true"><use href="#plus"/></svg>';
-      row.append(summary,make('p','',desc));
+      const copy=make('p','',desc);
+      const link=make('a','open-demo-tab','Открыть вкладку в демо');
+      link.href=(window.atelierDemo||(location.protocol==='file:'?'demo/index.html':'demo/'))+'#'+route.replace(':','/');
+      link.insertAdjacentHTML('beforeend','<svg aria-hidden="true"><use href="#launch"/></svg>');
+      copy.append(link);row.append(summary,copy);
       row.ontoggle=()=>setExpand();list.append(row);
     });
     setExpand();
@@ -250,7 +254,7 @@
   select(0);
 
   const tags={
-    'solve':'решение сбч подбор','сбч':'sbc','паки':'packs пак pack','продаж':'продать',
+    'радар':'сканер scanner','solve':'решение сбч подбор','сбч':'sbc','паки':'packs пак pack','продаж':'продать',
     'покуп':'купить','профит':'profit прибыль','кристалл':'crystals','gallery':'галерея',
     'трейдинг':'trading','автобидер':'autobidder ставки','снайпер':'sniper','тренер':'coach',
     'бюджет':'budget','клавиш':'шорткаты','жетон':'токены tokens','трансфер':'рынок'

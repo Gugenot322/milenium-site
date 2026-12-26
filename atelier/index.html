@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f4f1">
   <title>Milenium — расширение для FC 27 Web App</title>
-  <meta name="description" content="Все возможности Milenium для FC 27 Web App. Попробуй 12 демо от подбора СБЧ и Gallery до сканера лотов и планирования матчей. Скачай расширение для Chrome.">
+  <meta name="description" content="Попробуй Milenium для FC 27 Web App без установки. Открой все вкладки, собери состав для СБЧ, проверь Радар и разбери пак в демо-клубе.">
   <link rel="icon" href="assets/mark.svg">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="field.css">
-  <script defer src="modules.js"></script>
-  <script defer src="app.js"></script>
-  <script defer src="studio.js"></script>
+  <link rel="stylesheet" href="field.css?v=095">
+  <script defer src="modules.js?v=095"></script>
+  <script defer src="app.js?v=095"></script>
+  <script defer src="studio.js?v=095"></script>
   <script defer src="vendor/three.min.js"></script>
   <script defer src="ball.js"></script>
   <script defer src="reel.js"></script>
@@ -24,6 +24,7 @@
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 2V16M6 10l6 6 6-6M3 16v5h18v-5"/></symbol>
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 2v19M4 13l8 8 8-8"/></symbol>
   <symbol id="east" viewBox="0 0 24 24"><path d="M2 12h19M13 4l8 8-8 8"/></symbol>
+  <symbol id="launch" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
   <symbol id="orbit" viewBox="0 0 24 24"><path d="M7.5 16C4.1 15.3 2 14 2 12s4.3-4 10-4 10 2 10 4-2.2 3.5-5.8 4M5 12.5 8.5 16 5 19"/></symbol>
   <symbol id="plus" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></symbol>
   <symbol id="type" viewBox="0 0 829 200" preserveAspectRatio="none">
@@ -56,9 +57,12 @@
     <canvas aria-hidden="true"></canvas>
   </button>
   <div class="intro">
-    <div class="mil-label version"><i></i>Chrome&nbsp; / &nbsp;v.0.91.1</div>
+    <div class="mil-label version"><i></i>Chrome&nbsp; / &nbsp;v.0.95.0</div>
     <p>Расширение для<br>FC 27 Web App</p>
-    <a class="mil-button hot" href="Milenium-0.91.1.zip" download>Скачать бесплатно<svg aria-hidden="true"><use href="#download"/></svg></a>
+    <div class="hero-actions">
+      <a class="mil-button hot try-demo" href="demo/">Попробовать демо<svg aria-hidden="true"><use href="#launch"/></svg></a>
+      <a class="download-link" href="Milenium-0.95.0.zip" download>Скачать бесплатно<svg aria-hidden="true"><use href="#download"/></svg></a>
+    </div>
   </div>
   <button class="play-film" data-film><i></i><span>3D-тур <small>00:30</small></span></button>
   <button class="quick-find mil-label" data-search><span>12 разделов</span> Все функции ↗</button>
@@ -71,7 +75,7 @@
     </div>
   </div>
   <div class="dispatch" inert>
-    <p class="mil-label tag"><i></i>FC 27 Web App &nbsp; / &nbsp; v.0.91.1</p>
+    <p class="mil-label tag"><i></i>FC 27 Web App &nbsp; / &nbsp; v.0.95.0</p>
     <h2>В игре</h2>
     <div class="jump-list"></div>
     <button class="open-index" data-search><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Поиск по всем функциям <kbd>/</kbd></button>
@@ -147,6 +151,14 @@
     <div id="tool-list"></div>
     <button class="forward" data-dir="1"><span class="mil-label">Дальше</span><span id="upcoming"></span><svg aria-hidden="true"><use href="#east"/></svg></button>
   </div>
+  <div class="try-club">
+    <div>
+      <h3>Загляни в демо-клуб</h3>
+      <p>Открой любую вкладку, собери состав или разбери пак. Установка и вход в EA не нужны.</p>
+      <small>Здесь показан новый дизайн. В установленном расширении оформление отличается.</small>
+    </div>
+    <a class="mil-button hot try-demo" href="demo/">Попробовать демо<svg aria-hidden="true"><use href="#launch"/></svg></a>
+  </div>
   <dialog id="finder" aria-labelledby="finder-title">
     <div class="modal-head">
       <h3 id="finder-title">Все функции</h3>
@@ -190,8 +202,8 @@
 <section class="chapter" id="install">
   <div class="install-copy">
     <h2>Установка</h2>
-    <a class="mil-button hot" href="Milenium-0.91.1.zip" download>Скачать Milenium <svg aria-hidden="true"><use href="#download"/></svg></a>
-    <div class="mil-label">Версия 0.91.1 &nbsp;/&nbsp; ZIP &nbsp;/&nbsp; 1,82 МБ</div>
+    <a class="mil-button hot" href="Milenium-0.95.0.zip" download>Скачать Milenium <svg aria-hidden="true"><use href="#download"/></svg></a>
+    <div class="mil-label">Версия 0.95.0 &nbsp;/&nbsp; ZIP &nbsp;/&nbsp; 1,87 МБ</div>
   </div>
   <ol class="steps">
     <li><div><h3>Распакуй архив</h3><p>Сохрани папку <code>extension</code> в постоянном месте. Chrome будет загружать расширение из неё.</p></div></li>
@@ -205,7 +217,7 @@
   <div class="questions">
     <details><summary>Можно установить на телефон?<svg aria-hidden="true"><use href="#plus"/></svg></summary><p>Milenium рассчитан на Google Chrome на компьютере с Windows или macOS. На телефоне доступны демо на этом сайте.</p></details>
     <details><summary>Как начать бесплатно?<svg aria-hidden="true"><use href="#plus"/></svg></summary><p>Когда Milenium предложит активировать Premium, выбери «Позже». Для бесплатного доступа код не нужен. Остаток решений виден рядом с балансом.</p></details>
-    <details><summary>Состав отправится сразу после подбора?<svg aria-hidden="true"><use href="#plus"/></svg></summary><p>Нет. Подбор создаёт черновик. Проверь состав и стоимость, при необходимости исключи карты и запусти подбор заново. Для сдачи задания потребуется отдельное подтверждение.</p></details>
+    <details><summary>Состав отправится сразу после подбора?<svg aria-hidden="true"><use href="#plus"/></svg></summary><p>Нет. Подбор создаёт черновик. Проверь состав и стоимость, при необходимости исключи карты и запусти подбор заново. В обычных СБЧ запрос подтверждения можно отключить для своего клуба. В «Ежедневках» каждую серию нужно подтвердить отдельно.</p></details>
     <details><summary>Что делать при предупреждении EA?<svg aria-hidden="true"><use href="#plus"/></svg></summary><p>Останови очередь кнопкой «Стоп» или сочетанием Alt + Q. Уже отправленный запрос отменить нельзя. Проверь результат в Web App перед повтором. Использование сторонних расширений может привести к ограничениям аккаунта со стороны EA.</p></details>
     <details><summary>Как обновиться и сохранить настройки?<svg aria-hidden="true"><use href="#plus"/></svg></summary><p>Закрой Web App и сделай копию папки с установленным расширением. Замени её рабочее содержимое файлами из новой папки <code>extension</code>. В том же профиле Chrome открой <code>chrome://extensions</code> и нажми кнопку перезагрузки Milenium. Не удаляй расширение из браузера.</p></details>
   </div>
@@ -214,7 +226,7 @@
 <footer class="mil-dark">
   <div class="foot-top"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#brand"/></svg>Milenium</a><div class="links"><a href="privacy.html">Конфиденциальность</a><a href="#top">Наверх ↑</a></div></div>
   <div class="footer-art" aria-hidden="true"><svg viewBox="0 0 829 200" preserveAspectRatio="none"><use href="#type"/></svg><img alt="" src="assets/ball-1.webp" width="1000" height="1000"></div>
-  <div class="colophon"><p>Независимое расширение для FC 27 Web App. Milenium не связан с Electronic Arts.</p><span class="mil-label">v.0.91.1</span></div>
+  <div class="colophon"><p>Независимое расширение для FC 27 Web App. Milenium не связан с Electronic Arts.</p><span class="mil-label">v.0.95.0</span></div>
 </footer>
 
 <dialog id="film" aria-label="Тур по возможностям Milenium">

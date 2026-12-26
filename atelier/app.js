@@ -89,3 +89,8 @@
     targets.forEach(node=>{node.classList.add('reveal');reveals.observe(node)});
   }
 })();
+
+// An extracted site has no directory index on the file: protocol.
+if(location.protocol==='file:'){
+  for(const a of document.querySelectorAll('a[href="demo/"]'))a.href='demo/index.html';
+}
