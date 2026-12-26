@@ -1,0 +1,26 @@
+/* Shared Milenium components use a local scope for the site and the extension. */
+@font-face{font-family:Onest;src:url(fonts/onest-lat.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Onest;src:url(fonts/onest-cyr.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+.mil{
+ --mil-ink:#111213;--mil-muted:#55575a;--mil-paper:#f4f4f1;--mil-hot:#ff511b;--mil-white:#fff;
+ --mil-surface:#e6e6e2;--mil-line:rgb(17 18 19/.19);
+ --mil-font:Onest,Arial,sans-serif;--mil-mono:"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+ --mil-fast:.22s;--mil-ease:cubic-bezier(.2,.72,.24,1);--mil-corner:14px;--mil-pill:999px;
+ font-family:var(--mil-font);color:var(--mil-ink);
+}
+.mil .mil-dark{--mil-ink:#f4f4f1;--mil-muted:#adaeb1;--mil-paper:#121315;--mil-line:rgb(255 255 255/.2);--mil-surface:#1c1d1f;background:var(--mil-paper);color:var(--mil-ink)}
+.mil .mil-label{font:500 12px/1.26 var(--mil-mono);text-transform:uppercase;letter-spacing:.015em}
+.mil .mil-button{
+ position:relative;display:inline-flex;align-items:center;justify-content:center;gap:19px;
+ font:600 16px/1 var(--mil-font);letter-spacing:-.03em;
+ border:0;background:var(--mil-ink);color:var(--mil-paper);border-radius:var(--mil-pill);min-height:54px;padding:0 24px;
+ transition:transform var(--mil-fast) var(--mil-ease),background var(--mil-fast),color var(--mil-fast);
+}
+.mil .mil-button.hot{background:var(--mil-hot);color:#0e0e0e}
+.mil .mil-button.compact{font-size:14px;min-height:44px;gap:12px;padding:0 20px}
+.mil .mil-button:active{transform:scale(.97)}
+.mil :focus-visible{outline:3px solid #1972e1;outline-offset:5px}
+@media(hover:hover){
+ .mil .mil-button:hover{background:var(--mil-hot);color:#0e0e0e}
+ .mil .mil-button.hot:hover{background:var(--mil-ink);color:var(--mil-paper)}
+}
