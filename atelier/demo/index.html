@@ -1754,6 +1754,7 @@ const dayGroups=[...challenges,'Серия улучшений','Сезонный
 }));
 const daily={phase:'select',plan:null,review:false,index:0,count:0,spent:new Set(),accepted:new Map(),query:'',scope:'Все СБЧ',reason:''};
 const dailyScopes=['Все СБЧ','Ежедневные','Моя очередь','Избранное EA'];
+const availableDaily=()=>dayGroups.filter(g=>g.daily&&!g.reason);
 const queued=()=>dayGroups.filter((g,i)=>st.complete.has(i)&&!g.reason);
 const leftSizes=g=>g.sizes.slice(daily.accepted.get(g.id)||0);
 const onDaily=()=>st.route==='sbc'&&st.tab===6;
@@ -1845,8 +1846,8 @@ function dayControls(){
     btn('Снять паузу','dayResume','wide primary'));
  if(d.phase==='done')return panel('Серия завершена',progress+row('Осталось решений Free',st.credits)+go('Мои паки','packs','wide primary')+btn('Новый выбор','dayNew','wide'));
  const overview=p?group(choice('Выбор','dayChoose',!d.review),choice('Составы · '+n,'dayPreview',d.review,!p)):'';
- const shortcuts=group(btn('Все Daily','dailyAll','small'),btn('★ Избранное EA','dailyFav','small'),ib('minus','dailyClear','Очистить выбор'));
- if(!d.review)return panel('Моя очередь',overview+stats(['Выбрано',st.complete.size],['Доступно',queued().length])+shortcuts+
+ const shortcuts=group(btn('Все Daily','dailyAll','small',availableDaily().length?'':'disabled'),btn('★ Избранное EA','dailyFav','small'),ib('minus','dailyClear','Очистить выбор'));
+ if(!d.review)return panel('Моя очередь',overview+stats(['Выбрано',st.complete.size],[st.complete.size?'Доступно':'Ежедневные',st.complete.size?queued().length:availableDaily().length])+shortcuts+
   toggle('dailyLoad','Догрузить карты клуба','После фильтров · '+dailyPool().length+' из '+ids.length)+
   btn('Собрать черновики '+icon('arrow',17),'dailyReview','primary wide',queued().length?'':'disabled')+
   '<div class="queueNote">'+go('Фильтры','sbc:4','plain small')+'<small>До 12 этапов · сдача отдельно</small></div><small>В игре EA может отметить СБЧ начатым при сборке черновика.</small>',tag('Free · '+st.credits));
@@ -2905,4 +2906,4 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  -->
 </body></html>
 
-<!-- Atelier UI · c5eaef747183fe542b0aa582eb7d3a0a5004915620bf7cf4f4f05ee3a4c33669 -->
+<!-- Atelier UI · 6bec5ca0322c1f4a31409c9fe3a1080c8619dcd547217dcd6b01146c45154a89 -->
