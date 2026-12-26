@@ -275,16 +275,14 @@ nav .eyebrow{margin:clamp(7px,1.35vh,21px) 0 6px}
 .radarband .shot{right:-2%;max-height:165%;width:45%}
 .rank{display:grid;place-items:center;min-width:55px;aspect-ratio:1;border-radius:13px;background:linear-gradient(150deg,#ff784a,var(--hot));font-weight:770;font-size:18px;color:#111;letter-spacing:-.06em}
 .thumb{width:64px}.thumb img{width:100%}
-.packgrid,.themegrid,.toolmenu{display:grid;gap:var(--gap);grid-template-columns:repeat(3,minmax(0,1fr))}
+.packgrid,.toolmenu{display:grid;gap:var(--gap);grid-template-columns:repeat(3,minmax(0,1fr))}
 .pack{text-align:center;background:radial-gradient(ellipse at 50% 10%,#653521,var(--panel) 72%)}
 .pack.p1{background:radial-gradient(ellipse at 50% 10%,#47484c,var(--panel) 72%)}
 .pack.p2{background:radial-gradient(ellipse at 50% 10%,#64402c,var(--panel) 72%)}
 .pack .shot{width:84%;max-width:265px;transition:transform .44s var(--mil-ease);filter:drop-shadow(0 12px 10px #0006);margin:7px auto}
 .pack:hover .shot{transform:rotate(-5deg) translateY(-5px)}
-.themegrid,.toolmenu{gap:9px;margin:10px 0 20px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
-.themegrid .btn,.toolmenu .btn{justify-content:flex-start;padding:12px;min-height:46px;background:#ffffff09;border-radius:10px}
-.themegrid .selected{background:var(--hot)}
-.themegrid i{width:12px;height:12px;border-radius:50%;background:var(--sw);border:1px solid #ffffff80}
+.toolmenu{gap:9px;margin:10px 0 20px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.toolmenu .btn{justify-content:flex-start;padding:12px;min-height:46px;background:#ffffff09;border-radius:10px}
 .toolmenu svg{color:var(--hot)}
 .swatches{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
 .swatches button{width:28px;height:28px}
@@ -536,8 +534,8 @@ body.mil{--bar:clamp(60px,8vh,78px)}
  .actions .btn{padding:0 11px}
  .windowbg{padding:0;min-height:0}
  #modal .cardgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
- .toolmenu,.themegrid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .toolmenu .btn,.themegrid .btn{padding:10px 7px;font-size:12px}
+ .toolmenu{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .toolmenu .btn .btn{padding:10px 7px;font-size:12px}
  #toast{width:max-content;max-width:92vw;text-align:center}
 }
 @media(max-width:375px){
@@ -947,7 +945,7 @@ const modulesUT = [
       ['Быстрая панель','Закрепи до восьми плиток, измени порядок инструментов и включи компактное отображение.','settings'],
       ['Поиск инструментов','Нажми / на главной Milenium. Стрелками выбери результат и открой его через Enter. Поиск есть и в меню инструментов.','home'],
       ['Горячие клавиши','Назначь свои команды для СБЧ, паков, торговли и переходов. Цифры 1–9 переключают видимые вкладки EA вне полей ввода.','settings:3'],
-      ['Темы и широкий режим','Выбери Eshario, Компаньон, Космос, Закат или Туманный Альбион. Измени цвет меню, включи Wide Mode или спокойный режим.','settings:2'],
+      ['Оформление и широкий режим','Выбери цвет акцента, разверни панель по ширине окна или включи спокойный режим без анимаций.','settings:2'],
       ['Орбита','Во время длительных операций следи за этапом и подтверждениями. В спокойном режиме остаётся текстовый прогресс.','settings:2'],
       ['Рынок и профиль','Укажи ПК или консоль для цен. Проверь активный клуб и профиль перед действиями. Истории зависят от выбранного рынка.','settings'],
       ['Подтверждения и пауза','Стоп или Alt + Q останавливает очередь. Отправленный запрос может завершиться. При предупреждении EA проверь состояние перед повтором.','settings'],
@@ -1412,7 +1410,7 @@ const best=[50574164,252371,158023,134450139,247827,192119,50584720,233746,25185
 const demo=[158023,50574164,252371,247827,251854,192119,226271,134450139,232580,246669,50584720,209331];
 const positions=['ЛФА','ФРВ','ПФА','ЦП','ЦАП','ЦП','ЛЗ','ЦЗ','ЦЗ','ПЗ','ВРТ'];
 const samples=[234378,251854,50574164,241084,192119,50584720,237383,236479,220901,212622,239231,209331];
-const initPrefs={warnings:true,confirm:true,walkout:true,fast:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches,concept:true,storage:true,rare:true,defend:true,prefer:true,panel:true,wide:true,numbers:true,fromField:false,history:true,dupes:true,threshold:86,cap:90,totw:86,manual:0,budget:42000,priceMin:3000,priceMax:22000,discount:10,margin:3000,amount:2,minRating:82,allow:true,profile:'',platform:'',maxBuy:15000,season:'7 дней',crystals:72,tokenCount:1,rareMin:1,passes:3,limit:360,slots:11,filter:'Все карты',order:'По рейтингу',packType:'Новые',search:'',tradeName:'Основной',strat:'Баланс',resolution:'7 дней',bid:9500,games:1,goals:2,against:0,clubLimit:12,rate:60,profit:3000,cut:8,fee:5,packFloor:85,packCost:3000,hot:'#ff511b',skin:'Atelier',gallery:15,bonus:true};
+const initPrefs={warnings:true,confirm:true,walkout:true,fast:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches,concept:true,storage:true,rare:true,defend:true,prefer:true,panel:true,wide:true,numbers:true,fromField:false,history:true,dupes:true,threshold:86,cap:90,totw:86,manual:0,budget:42000,priceMin:3000,priceMax:22000,discount:10,margin:3000,amount:2,minRating:82,allow:true,profile:'',platform:'',maxBuy:15000,season:'7 дней',crystals:72,tokenCount:1,rareMin:1,passes:3,limit:360,slots:11,filter:'Все карты',order:'По рейтингу',packType:'Новые',search:'',tradeName:'Основной',strat:'Баланс',resolution:'7 дней',bid:9500,games:1,goals:2,against:0,clubLimit:12,rate:60,profit:3000,cut:8,fee:5,packFloor:85,packCost:3000,hot:'#ff511b',gallery:15,bonus:true};
 let st={route:'home',tab:0,locked:new Set([241667,228702,230621]),basket:new Set(),watch:new Set([158023,50574164]),draft:[...original],team:[...original],exclude:new Set(),status:0,variant:0,challenge:0,credits:10,coins:384250,tokens:[18,12,26,10,9],packs:[8,3,1],pick:0,opened:[],last:[],held:new Set(),results:[],scanning:false,checks:0,votes:{},hide:new Set(),targets:[],listed:[],portfolio:new Set([251854,241084]),complete:new Set(),matches:[],goals:['Выиграть матчи','Забить голы','Сыграть без пропущенных'],logs:['Демо запущено · подключение к EA выключено'],chart:1,collection:0,recent:0,secret:0,custom:{},keys:{'Solve':'T','Расстановка и сдача':'E','Отправить СБЧ':'S','Всё в клуб':'X','Быстрая продажа':'Z','Наблюдать':'G','Поиск на рынке':'P','Проверить цену':'V','Gallery':'','Настройки':'','Вручную':'','Разбор пака':''},pref:{...initPrefs}};
 const $m=$('#modal'), box=$('#object').content.firstElementChild.cloneNode(true);
 box.querySelector('img').src=graphic[6];
@@ -1535,7 +1533,6 @@ $('#motion').setAttribute('aria-pressed',String(st.pref.quiet));
 const preview=()=>tag('Прототип');
 const challenges=['Рейтинг состава 87+','Выбор игрока 86+','Улучшение 85+ × 3','Испытание лиги','Выбор TOTW','Усиление клуба'];
 const badges=['87+','86+','85+','Лига','TOTW','88+'];
-const themes=['Atelier','Eshario','Компаньон','Туманный Альбион','Закат','Космос'];
 const logs=()=>st.logs.map((x,i)=>row(safe(x),label(String(st.logs.length-i).padStart(2,'0')))).join('');
 const teams=['Атака','Лига чемпионов','Сборная клуба'];
 const clubSets=[['Арсенал',1],['Бавария',21],['Барселона',241],['Реал Мадрид',243],['Пари Сен-Жермен',73],['Манчестер Сити',116017]];
@@ -1731,7 +1728,11 @@ const palette=['#ff511b','#39d8fa','#78efad','#b3e3ff','#ffa579','#83ffca','#70d
 views.settings=t=>{
  if(t===0)return two(panel('Поведение',select('platform','Платформа',['Не выбрана','ПК','Консоль'])+toggle('warnings','Предупреждения Milenium','Проверки EA остаются включёнными')+toggle('confirm','Подтверждать отправку СБЧ','Для этого клуба. Ежедневки подтверждаются отдельно.')+toggle('autoDraft','Черновик при входе в СБЧ')+toggle('concept','Концепты в СБЧ')+toggle('panel','Быстрая панель на главной')+row('Валюты',group(amount(st.coins),fc(0),sp(3450+100*st.matches.length)))+row('Мой доступ',go('Кабинет','access','small'))+row('Окно Chrome',btn('Открыть','popup','small'))),panel('Паки',toggle('walkout','Заставка 90+')+toggle('sound','Звук заставки · макет')+toggle('fast','Быстрые паки')+field('threshold','Порог анимации','','number',75,90)+toggle('packsOnly','Сразу к наборам')+group(btn('Посмотреть выход','walk'),go('Правила разбора','packs:5'))));
  if(t===1)return two(filterPanel(),panel('Составы и замки',promo(1,'Под защитой','Заблокированных версий · '+st.locked.size,go('Карты и замки','club:1','primary'))));
- if(t===2)return two(panel('Тема', '<div class="themegrid">'+themes.map((x,i)=>btn('<i style="--sw:'+palette[i]+'"></i>'+x,'skin:'+i,'small '+(st.pref.skin===x?'selected':''))).join('')+'</div><h3>Цвет меню</h3><div class="swatches">'+palette.map((c,i)=>btn('','color:'+i,'plain','aria-label="Цвет '+c+'" aria-pressed="'+(c===st.pref.hot)+'" style="background:'+c+'"')).join('')+'</div>'+toggle('wide','Широкий режим')+toggle('quiet','Спокойный режим','Без анимаций и заставок')+btn('Сбросить оформление','resetSkin')),panel('Предпросмотр',promo(5,'Мой клуб','Цвет и плотность меняются во всём макете.',go('На главную','home','primary'))+dataState('Старые темы представлены палитрами Atelier.')));
+ if(t===2){
+  const names=['Мандарин','Бирюза','Поле','Лёд','Закат','Мята','Небо','Сирень','Роза','Персик','Лайм'];
+  const swatches=palette.map((c,i)=>btn('','color:'+i,'plain','aria-label="'+names[i]+'" title="'+names[i]+'" aria-pressed="'+(c===st.pref.hot)+'" style="background:'+c+'"')).join('');
+  return two(panel('Atelier',group('<h3>Цвет акцента</h3>',tag(names[palette.indexOf(st.pref.hot)]))+'<div class="swatches">'+swatches+'</div>'+toggle('wide','Широкий режим')+toggle('quiet','Спокойный режим','Без анимаций и заставок')+btn('Вернуть оранжевый','resetSkin')),panel('Предпросмотр',promo(5,'Мой клуб','Выбранный цвет применяется ко всем вкладкам.',go('На главную','home','primary'))+dataState('Монеты, паки и очки сохраняют игровой вид.')));
+ }
  if(t===3)return two(panel('Назначения',Object.entries(st.keys).map(([k,v],i)=>row(k,btn(v||'Назначить','rekey:'+i,'small'))).join('')),panel('Навигация',toggle('numbers','Вкладки по цифрам')+toggle('fromField','Отправка с поля по S')+toggle('marketKeys','Рыночные клавиши')+row('Стоп','Alt + Q')+row('Все функции','/')+row('Закрыть окно','Esc')+row('Обновить данные','F5')));
  if(t===4)return panel('Журнал на этом устройстве',logs(),btn('Очистить','clearLog','small'));
  return '<div class="windowbg">'+popup()+'</div>';
@@ -2281,7 +2282,7 @@ function call(cmd){
  case 'createTeam':teams.push('Команда под цели');done('Команда добавлена','squads:2');break;
  case 'calc':modal('Расчёт обмена',row('Можно получить',Math.floor(st.tokens[st.tab]/3)+' наборов')+row('Остаток',st.tokens[st.tab]%3));break;
  case 'redeem':if(pendingPack())break;ask('Подтвердить обмен?',row(packNames[id],group(packImg(id),eventToken([3,5,8][id]))),()=>{st.tokens[st.tab]-=[3,5,8][id];st.packs[id]++;done('Набор добавлен','packs')});break;
- case 'color':case 'skin':case 'resetSkin':{const n=act==='resetSkin'?0:id;if(act!=='color')p.skin=themes[n];p.hot=palette[n];document.body.style.setProperty('--hot',p.hot);paint();break}
+ case 'color':case 'resetSkin':{const n=act==='resetSkin'?0:id;p.hot=palette[n];document.body.style.setProperty('--hot',p.hot);paint();break}
  case 'rekey':changing=Object.keys(st.keys)[id];modal('Нажми клавишу',row(changing,st.keys[changing]||'—')+btn('Убрать назначение','unkey'));break;
  case 'unkey':st.keys[changing]='';done('Назначение снято');break;
  case 'code':modal('Активация',row('Пример кода',tag('DEMO – XXXX'))+row('Срок доступа','30 дней')+dataState('Макет. Проверка и продление кода доступны в установленном расширении.'));break;
@@ -2906,4 +2907,4 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  -->
 </body></html>
 
-<!-- Atelier UI · 6bec5ca0322c1f4a31409c9fe3a1080c8619dcd547217dcd6b01146c45154a89 -->
+<!-- Atelier UI · 240027a7cdf250f8b4b090f4a380fe93ba41743d1b29f303c2152217dac6c524 -->
